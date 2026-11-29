@@ -128,7 +128,7 @@ PARAMETRI = {
     ],
 
     # Diametro dei punti sul quadrante, in mm.
-    "diametro_punti": 5.0,
+    "diametro_punti": 2.0,
 
     # --------------------------------------------------------
     # ANALEMMA
@@ -195,7 +195,7 @@ PARAMETRI = {
     "percorso_pdf": "/Users/dpellizz/Downloads/meridiana_1_1.pdf",
 
     # Margine su ciascun lato della pagina PDF, in mm.
-    "margine_pdf": 5.0,
+    "margine_pdf": 15.0,
 
     # Se True, crea titolo e informazioni descrittive.
     "crea_etichette_descrittive": True,

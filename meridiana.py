@@ -101,6 +101,15 @@ def crea_etichetta_curva(
 def esporta_pdf_1_1(doc, p):
 
     try:
+        import FreeCADGui as Gui
+        vista = Gui.getDocument(doc.Name).activeView()
+        vista.viewTop()
+    except Exception as errore:
+        raise RuntimeError(
+            "Impossibile impostare la vista ortogonale per il PDF"
+        ) from errore
+
+    try:
         import importSVG
     except ImportError as errore:
         raise RuntimeError(
@@ -112,10 +121,19 @@ def esporta_pdf_1_1(doc, p):
     margine = p["margine_pdf"]
     percorso = p["percorso_pdf"]
     svg_path = None
+    impostazioni_svg = App.ParamGet(
+        "User parameter:BaseApp/Preferences/Mod/Draft"
+    )
+    stile_svg_originale = impostazioni_svg.GetInt(
+        "svg_export_style",
+        0
+    )
     pagina_larghezza = larghezza + 2.0 * margine
     pagina_altezza = altezza + 2.0 * margine
 
     try:
+        impostazioni_svg.SetInt("svg_export_style", 1)
+
         with tempfile.NamedTemporaryFile(
             suffix=".svg",
             delete=False
@@ -194,6 +212,19 @@ def esporta_pdf_1_1(doc, p):
             contenuto_svg,
             count=1
         )
+        contenuto_svg, sostituzioni_rapporto = re.subn(
+            r'(\bpreserveAspectRatio=")[^"]*(")',
+            r'\g<1>none\g<2>',
+            contenuto_svg,
+            count=1
+        )
+        if sostituzioni_rapporto == 0:
+            contenuto_svg = re.sub(
+                r'(<svg\b)',
+                r'\1 preserveAspectRatio="none"',
+                contenuto_svg,
+                count=1
+            )
 
         with open(svg_path, "w", encoding="utf-8") as file_svg:
             file_svg.write(contenuto_svg)
@@ -260,8 +291,10 @@ def esporta_pdf_1_1(doc, p):
                         altezza,
                     )
                 )
-            if not renderer.render(painter, area_quadrante):
-                raise RuntimeError("Rendering SVG nel PDF non riuscito")
+            renderer.render(
+                painter,
+                area_quadrante
+            )
         finally:
             painter.end()
 
@@ -285,11 +318,14 @@ def esporta_pdf_1_1(doc, p):
             float(valore) for valore in corrispondenza.groups()
         )
         punti_per_mm = 72.0 / 25.4
+        tolleranza_pagina_mm = 0.2
         larghezza_pdf = (x_max - x_min) / punti_per_mm
         altezza_pdf = (y_max - y_min) / punti_per_mm
         if (
-            abs(larghezza_pdf - pagina_larghezza) > tolleranza_mm
-            or abs(altezza_pdf - pagina_altezza) > tolleranza_mm
+            abs(larghezza_pdf - pagina_larghezza)
+            > tolleranza_pagina_mm
+            or abs(altezza_pdf - pagina_altezza)
+            > tolleranza_pagina_mm
         ):
             raise RuntimeError(
                 "Dimensioni della pagina PDF non valide: "
@@ -303,6 +339,10 @@ def esporta_pdf_1_1(doc, p):
             )
 
     finally:
+        impostazioni_svg.SetInt(
+            "svg_export_style",
+            stile_svg_originale
+        )
         if svg_path is not None and os.path.exists(svg_path):
             os.unlink(svg_path)
 
