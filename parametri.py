@@ -183,7 +183,7 @@ PARAMETRI = {
     "crea_piastra": True,
 
     # Se True, crea lo gnomone 3D.
-    "crea_gnomone": False,
+    "crea_gnomone": True,
 
     # Se True, evidenzia in 2D i punti di attacco dello gnomone.
     "crea_riferimento_gnomone": True,
@@ -193,6 +193,9 @@ PARAMETRI = {
 
     # Percorso del PDF esportato, relativo o assoluto.
     "percorso_pdf": "/Users/dpellizz/Downloads/meridiana_1_1.pdf",
+
+    # Margine su ciascun lato della pagina PDF, in mm.
+    "margine_pdf": 5.0,
 
     # Se True, crea titolo e informazioni descrittive.
     "crea_etichette_descrittive": True,
@@ -319,6 +322,7 @@ CONFIGURAZIONE = {
         "riferimento_gnomone": PARAMETRI["crea_riferimento_gnomone"],
         "esporta_pdf_1_1": PARAMETRI["esporta_pdf_1_1"],
         "percorso_pdf": PARAMETRI["percorso_pdf"],
+        "margine_pdf": PARAMETRI["margine_pdf"],
     },
     "etichette": {
         "descrittive": PARAMETRI["crea_etichette_descrittive"],
@@ -428,6 +432,7 @@ def _appiattisci_configurazione(configurazione):
         "crea_riferimento_gnomone": output["riferimento_gnomone"],
         "esporta_pdf_1_1": output["esporta_pdf_1_1"],
         "percorso_pdf": output["percorso_pdf"],
+        "margine_pdf": output["margine_pdf"],
         "crea_etichette_descrittive": etichette["descrittive"],
         "crea_etichette_ore": etichette["ore"],
         "crea_etichette_curve": etichette["curve"],
@@ -660,6 +665,12 @@ def get_parametri(**modifiche):
         or not p["percorso_pdf"].strip()
     ):
         raise ValueError("Parametro percorso_pdf non valido")
+
+    if (
+        not isinstance(p["margine_pdf"], (int, float))
+        or p["margine_pdf"] < 0
+    ):
+        raise ValueError("Margine PDF non valido")
 
     if not isinstance(p["crea_etichette_ore"], bool):
         raise ValueError("Parametro crea_etichette_ore non valido")

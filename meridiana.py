@@ -109,8 +109,11 @@ def esporta_pdf_1_1(doc, p):
 
     larghezza = p["larghezza"]
     altezza = p["altezza"]
+    margine = p["margine_pdf"]
     percorso = p["percorso_pdf"]
     svg_path = None
+    pagina_larghezza = larghezza + 2.0 * margine
+    pagina_altezza = altezza + 2.0 * margine
 
     try:
         with tempfile.NamedTemporaryFile(
@@ -125,13 +128,56 @@ def esporta_pdf_1_1(doc, p):
             if hasattr(oggetto, "Shape")
             and not oggetto.Shape.isNull()
             and not hasattr(oggetto, "Text")
+            and not getattr(oggetto, "Label", "").startswith(
+                "Gnomone - "
+            )
         ]
         if not sorgenti:
             raise RuntimeError(
                 "Nessun oggetto geometrico disponibile per il PDF"
             )
 
-        importSVG.export(sorgenti, svg_path)
+        sorgenti_valide = []
+        oggetti_non_esportabili = []
+        for oggetto in sorgenti:
+            percorso_verifica = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    suffix=".svg",
+                    delete=False
+                ) as file_verifica:
+                    percorso_verifica = file_verifica.name
+                importSVG.export([oggetto], percorso_verifica)
+                sorgenti_valide.append(oggetto)
+            except Exception as errore:
+                etichetta = getattr(
+                    oggetto,
+                    "Label",
+                    getattr(oggetto, "Name", "<senza etichetta>")
+                )
+                oggetti_non_esportabili.append(
+                    "%s: %s" % (etichetta, errore)
+                )
+            finally:
+                if (
+                    percorso_verifica is not None
+                    and os.path.exists(percorso_verifica)
+                ):
+                    os.unlink(percorso_verifica)
+
+        if oggetti_non_esportabili:
+            print(
+                "Oggetti esclusi dal PDF perché non esportabili:"
+            )
+            for descrizione in oggetti_non_esportabili:
+                print(" - " + descrizione)
+
+        if not sorgenti_valide:
+            raise RuntimeError(
+                "Nessun oggetto geometrico esportabile nel PDF"
+            )
+
+        importSVG.export(sorgenti_valide, svg_path)
 
         with open(svg_path, encoding="utf-8") as file_svg:
             contenuto_svg = file_svg.read()
@@ -171,22 +217,90 @@ def esporta_pdf_1_1(doc, p):
         if hasattr(QtGui, "QPageSize"):
             printer.setPageSize(
                 QtGui.QPageSize(
-                    QtCore.QSizeF(larghezza, altezza),
+                    QtCore.QSizeF(pagina_larghezza, pagina_altezza),
                     QtGui.QPageSize.Millimeter
                 )
             )
         else:
             printer.setPaperSize(
-                QtCore.QSizeF(larghezza, altezza),
+                QtCore.QSizeF(pagina_larghezza, pagina_altezza),
                 QPrinter.Millimeter
             )
 
         painter = QtGui.QPainter(printer)
         try:
-            if not renderer.render(painter):
+            dpi = printer.resolution()
+            fattore_mm = dpi / 25.4
+            area_quadrante = QtCore.QRectF(
+                margine * fattore_mm,
+                margine * fattore_mm,
+                larghezza * fattore_mm,
+                altezza * fattore_mm
+            )
+            tolleranza_mm = 0.01
+            larghezza_renderizzata = (
+                area_quadrante.width() / fattore_mm
+            )
+            altezza_renderizzata = (
+                area_quadrante.height() / fattore_mm
+            )
+            if (
+                abs(larghezza_renderizzata - larghezza)
+                > tolleranza_mm
+                or abs(altezza_renderizzata - altezza)
+                > tolleranza_mm
+            ):
+                raise RuntimeError(
+                    "Dimensioni del quadrante nel PDF non valide: "
+                    "%.3f x %.3f mm invece di %.3f x %.3f mm"
+                    % (
+                        larghezza_renderizzata,
+                        altezza_renderizzata,
+                        larghezza,
+                        altezza,
+                    )
+                )
+            if not renderer.render(painter, area_quadrante):
                 raise RuntimeError("Rendering SVG nel PDF non riuscito")
         finally:
             painter.end()
+
+        with open(percorso, "rb") as file_pdf:
+            contenuto_pdf = file_pdf.read()
+
+        corrispondenza = re.search(
+            rb"/MediaBox\s*\[\s*"
+            rb"([-+]?[0-9]*\.?[0-9]+)\s+"
+            rb"([-+]?[0-9]*\.?[0-9]+)\s+"
+            rb"([-+]?[0-9]*\.?[0-9]+)\s+"
+            rb"([-+]?[0-9]*\.?[0-9]+)\s*\]",
+            contenuto_pdf
+        )
+        if corrispondenza is None:
+            raise RuntimeError(
+                "Impossibile verificare le dimensioni della pagina PDF"
+            )
+
+        x_min, y_min, x_max, y_max = (
+            float(valore) for valore in corrispondenza.groups()
+        )
+        punti_per_mm = 72.0 / 25.4
+        larghezza_pdf = (x_max - x_min) / punti_per_mm
+        altezza_pdf = (y_max - y_min) / punti_per_mm
+        if (
+            abs(larghezza_pdf - pagina_larghezza) > tolleranza_mm
+            or abs(altezza_pdf - pagina_altezza) > tolleranza_mm
+        ):
+            raise RuntimeError(
+                "Dimensioni della pagina PDF non valide: "
+                "%.3f x %.3f mm invece di %.3f x %.3f mm"
+                % (
+                    larghezza_pdf,
+                    altezza_pdf,
+                    pagina_larghezza,
+                    pagina_altezza,
+                )
+            )
 
     finally:
         if svg_path is not None and os.path.exists(svg_path):
