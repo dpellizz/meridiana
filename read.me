@@ -24,21 +24,28 @@ INSTALLAZIONE
 6. FreeCAD genererà il quadrante completo.
 
 
-ORIENTAMENTO DEL QUADRANTE
+INCLINAZIONI DEL QUADRANTE
 --------------------------
 
-In "parametri.py" imposta:
+Il piano base è orizzontale. In "parametri.py" imposta:
 
-"orientamento": "SUD"
+"inclinazione_nord": 0.0,
+"inclinazione_est": 0.0
 
-I valori disponibili sono:
+`inclinazione_nord` varia da -90° a 0°:
 
-"SUD"          parete rivolta a sud
-"EST"          parete rivolta a est
-"OVEST"        parete rivolta a ovest
-"ORIZZONTALE"  quadrante orizzontale
+- 0° = piano orizzontale
+- -90° = piano verticale
 
-Per un quadrante orizzontale la latitudine non può essere zero.
+`inclinazione_est` varia da -180° a +180° e ruota la normale:
+0° = Sud, +90° = Est, -90° = Ovest, ±180° = Nord.
+
+Esempi:
+
+"inclinazione_nord": -90.0, "inclinazione_est": 0.0    # Sud
+"inclinazione_nord": -90.0, "inclinazione_est": 90.0   # Est
+"inclinazione_nord": -90.0, "inclinazione_est": -90.0  # Ovest
+"inclinazione_nord": -90.0, "inclinazione_est": 180.0  # Nord
 
 
 MODIFICARE I PARAMETRI
@@ -67,6 +74,13 @@ Altri parametri utili dello gnomone sono:
 "raggio_gnomone": 1.0,
 "raggio_riferimento_gnomone": 2.0,
 "stacco_gnomone": 60.0,
+"angolo_limite_nodus_rettangolare": 15.0,
+
+L'angolo effettivo tra l'asse terrestre dello gnomone e il piano
+del quadrante determina la geometria dello gnomone:
+
+- angolo minore o uguale alla soglia: nodus rettangolare;
+- angolo maggiore della soglia: stilo classico.
 
 Lo spessore della linea nera tratteggiata che collega i riferimenti
 si imposta con:
@@ -124,7 +138,8 @@ PROFILI = {
             "longitudine": 11.956828,
         },
         "quadrante": {
-            "orientamento": "SUD",
+            "inclinazione_nord": -90.0,
+            "inclinazione_est": 0.0,
             "larghezza": 800.0,
             "altezza": 1000.0,
         },
@@ -138,7 +153,8 @@ PROFILI = {
             "longitudine": 12.000000,
         },
         "quadrante": {
-            "orientamento": "ORIZZONTALE",
+            "inclinazione_nord": 0.0,
+            "inclinazione_est": 0.0,
         },
     },
 }
