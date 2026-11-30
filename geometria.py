@@ -33,7 +33,7 @@ def sole_illumina_superficie(
     if alto <= 0.00001:
         return False
 
-    orientamento = parametri["orientamento"]
+    orientamento = parametri["orientamento_quadrante"]
 
     if orientamento == "SUD":
         return -nord > 0.00001
@@ -61,7 +61,7 @@ def punto_ombra(
 
     phi = math.radians(parametri["latitudine"])
 
-    orientamento = parametri["orientamento"]
+    orientamento = parametri["orientamento_quadrante"]
 
     L = parametri["lunghezza_gnomone"]
 
@@ -156,7 +156,7 @@ def punto_ombra(
     # MERIDIANA EST
     # --------------------------------------------------------
 
-    distanza = parametri["stacco_gnomone"]
+    distanza = parametri["distanza_nodus_parete"]
 
     if orientamento == "EST":
 

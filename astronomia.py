@@ -154,7 +154,7 @@ def correzione_riferimento_minuti(parametri, riferimento):
 
     minuti = 4.0 * (
         parametri["longitudine"]
-        - parametri["meridiano_fuso"]
+        - parametri["meridiano_centrale_fuso"]
     )
 
     if riferimento == "CEST":
