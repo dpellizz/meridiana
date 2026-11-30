@@ -65,8 +65,8 @@ PARAMETRI = {
     # GNOMONE (mm)
     # --------------------------------------------------------
 
-    # Altezza della punta dello stilo o del nodus dal quadrante, in mm.
-    "altezza_punta_nodus_quadrante": 60.0,
+    # Altezza dello gnomone dal quadrante, in mm.
+    "altezza_gnomone": 60.0,
 
     # Raggio del cilindro dello gnomone, in mm.
     "raggio_gnomone": 1.0,
@@ -304,8 +304,8 @@ CONFIGURAZIONE = {
         "spessore_piastra": PARAMETRI["spessore_piastra"],
     },
     "gnomone": {
-        "altezza_punta_nodus_quadrante": PARAMETRI[
-            "altezza_punta_nodus_quadrante"
+        "altezza_gnomone": PARAMETRI[
+            "altezza_gnomone"
         ],
         "raggio": PARAMETRI["raggio_gnomone"],
         "raggio_punti_riferimento": PARAMETRI[
@@ -467,8 +467,8 @@ def _appiattisci_configurazione(configurazione):
         "spessore_piastra": quadrante["spessore_piastra"],
         "posizione_x_punta_gnomone": posizione_punta["posizione_x"],
         "posizione_y_punta_gnomone": posizione_punta["posizione_y"],
-        "altezza_punta_nodus_quadrante": gnomone[
-            "altezza_punta_nodus_quadrante"
+        "altezza_gnomone": gnomone[
+            "altezza_gnomone"
         ],
         "raggio_gnomone": gnomone["raggio"],
         "raggio_punti_riferimento_gnomone": gnomone[
@@ -650,13 +650,13 @@ def get_parametri(**modifiche):
 
     # Gnomone
 
-    altezza = p["altezza_punta_nodus_quadrante"]
+    altezza = p["altezza_gnomone"]
     if (
         isinstance(altezza, bool)
         or not isinstance(altezza, (int, float))
         or altezza <= 0
     ):
-        raise ValueError("Altezza punta/nodus non valida")
+        raise ValueError("Altezza gnomone non valida")
 
     if p["raggio_gnomone"] <= 0:
         raise ValueError("Raggio gnomone non valido")
@@ -676,7 +676,7 @@ def get_parametri(**modifiche):
             "Soglia angolare nodus rettangolare non valida"
         )
 
-    altezza = p["altezza_punta_nodus_quadrante"]
+    altezza = p["altezza_gnomone"]
     latitudine = math.radians(p["latitudine"])
     segno_nord = 1.0 if p["latitudine"] >= 0 else -1.0
     asse_terrestre = (
