@@ -12,6 +12,11 @@ import calendar
 # ============================================================
 
 def angolo_gamma(giorno, anno):
+    """Converte il giorno dell'anno in un angolo (radianti, 0 - 2*pi).
+
+    E' la variabile di base delle serie di Fourier usate per
+    declinazione ed equazione del tempo.
+    """
 
     giorni_anno = 366 if calendar.isleap(anno) else 365
 
@@ -27,6 +32,10 @@ def angolo_gamma(giorno, anno):
 # ============================================================
 
 def declinazione_solare(giorno, anno):
+    """Declinazione del Sole in radianti (circa +-23,44 gradi).
+
+    Approssimazione di Spencer: serie di Fourier con 3 armoniche.
+    """
 
     g = angolo_gamma(giorno, anno)
 
@@ -57,9 +66,15 @@ def declinazione_solare(giorno, anno):
 # ============================================================
 
 def equazione_del_tempo(giorno, anno):
+    """Differenza in minuti tra tempo solare apparente e medio.
+
+    Oscilla tra circa -14 e +16 minuti; e' all'origine della
+    forma a "8" dell'analemma.
+    """
 
     g = angolo_gamma(giorno, anno)
 
+    # 229.18 = 1440 / (2*pi): da radianti a minuti
     E = 229.18 * (
 
         0.000075
@@ -85,6 +100,11 @@ def equazione_del_tempo(giorno, anno):
 # ============================================================
 
 def vettore_sole(declinazione, angolo_orario, latitudine):
+    """Versore del Sole in coordinate locali (est, nord, alto).
+
+    Trasforma declinazione e angolo orario (radianti) in coordinate
+    orizzontali, in base alla latitudine (gradi).
+    """
 
     phi = math.radians(latitudine)
 
@@ -123,6 +143,11 @@ def vettore_sole(declinazione, angolo_orario, latitudine):
 # ============================================================
 
 def correzione_riferimento_minuti(parametri, riferimento):
+    """Correzione in minuti rispetto al tempo solare medio locale.
+
+    Include la differenza tra longitudine del luogo e meridiano del
+    fuso (4 minuti per grado) e, per "CEST", l'ora legale (-60 min).
+    """
 
     if riferimento == "solare_medio_locale":
         return 0.0
@@ -139,6 +164,10 @@ def correzione_riferimento_minuti(parametri, riferimento):
 
 
 def angolo_orario_ora(ora, parametri):
+    """Angolo orario (radianti) di un'ora data, senza equazione del tempo.
+
+    Usato per le linee orarie, che non dipendono dal giorno.
+    """
 
     minuti = (
         (ora - 12.0) * 60.0
@@ -152,6 +181,11 @@ def angolo_orario_ora(ora, parametri):
 
 
 def angolo_orario_analemma(giorno, parametri):
+    """Angolo orario (radianti) del Sole all'ora fissa dell'analemma.
+
+    Include l'equazione del tempo del giorno, quindi varia durante
+    l'anno e disegna l'analemma.
+    """
 
     anno = parametri["anno"]
 
@@ -181,6 +215,11 @@ def angolo_orario_analemma(giorno, parametri):
 # ============================================================
 
 def conversione_ora_civile(ora_solare, giorno, parametri):
+    """Converte un'ora solare apparente (ore decimali) in ora civile.
+
+    Sottrae l'equazione del tempo e la correzione del riferimento
+    scelto per l'analemma.
+    """
 
     E = equazione_del_tempo(
         giorno,
