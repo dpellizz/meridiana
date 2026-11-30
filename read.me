@@ -65,11 +65,24 @@ Il quadrante verrà rigenerato con i nuovi parametri.
 Altri parametri utili dello gnomone sono:
 
 "raggio_gnomone": 1.0,
+"raggio_riferimento_gnomone": 2.0,
 "stacco_gnomone": 60.0,
 
-Le quote "x_attacco", "quota_attacco" e
-"quota_attacco_orizzontale" sono frazioni delle dimensioni
-del quadrante e determinano la posizione dell'attacco.
+Lo spessore della linea nera tratteggiata che collega i riferimenti
+si imposta con:
+
+"spessore_riferimento_gnomone": 1.0,
+
+Le quote "x_attacco" e "quota_attacco" sono frazioni delle
+dimensioni del quadrante e determinano la posizione della
+proiezione della punta dello gnomone. Il riferimento verticale
+comune e' il bordo inferiore: 0 indica il bordo inferiore e 1
+il bordo superiore. Il punto di attacco reale viene calcolato
+automaticamente in base all'orientamento, alla latitudine e alla
+lunghezza dello gnomone. Nel disegno sono visibili entrambi i
+punti, neri e con raggio configurabile tramite
+"raggio_riferimento_gnomone"; sono collegati da una linea nera
+tratteggiata.
 
 
 MODIFICA DIRETTA DALLA CONSOLE
@@ -304,9 +317,12 @@ data, l'ora indicata e l'equazione del tempo. Gli istanti
 che non illuminano il quadrante o ricadono fuori dalla
 piastra non vengono disegnati.
 
-"x_attacco", "quota_attacco" e
-"quota_attacco_orizzontale" sono quote relative comprese
-tra 0 e 1.
+"x_attacco" e "quota_attacco" sono quote relative comprese
+tra 0 e 1 e individuano la proiezione della punta dello
+gnomone sul quadrante. Il punto di attacco reale viene calcolato
+automaticamente in base all'orientamento, alla latitudine e alla
+lunghezza dello gnomone; entrambi i punti vengono evidenziati
+nel disegno.
 
 Per modificare la dimensione delle scritte usare:
 

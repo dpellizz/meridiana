@@ -141,13 +141,58 @@ def esporta_pdf_1_1(doc, p):
         ) as file_template:
             svg_path = file_template.name
 
+        def geometria_nel_quadrante(oggetto):
+
+            margine = 0.000001
+            riquadro = oggetto.Shape.BoundBox
+
+            return (
+                riquadro.XMin >= -margine
+                and riquadro.XMax <= larghezza + margine
+                and riquadro.YMin >= -margine
+                and riquadro.YMax <= altezza + margine
+            )
+
+        def centro_nel_quadrante(oggetto):
+
+            margine = 0.000001
+            centro = oggetto.Shape.BoundBox.Center
+
+            return (
+                -margine <= centro.x <= larghezza + margine
+                and
+                -margine <= centro.y <= altezza + margine
+            )
+
         sorgenti = [
             oggetto
             for oggetto in doc.Objects
             if hasattr(oggetto, "Shape")
             and not oggetto.Shape.isNull()
             and not hasattr(oggetto, "Text")
-            and not getattr(oggetto, "Label", "").startswith(
+            and (
+                (
+                    not getattr(
+                        oggetto,
+                        "EscludiDaInquadratura",
+                        False
+                    )
+                    and geometria_nel_quadrante(oggetto)
+                )
+                or (
+                    getattr(
+                        oggetto,
+                        "IncludiNelPDF",
+                        False
+                    )
+                    and centro_nel_quadrante(oggetto)
+                )
+            )
+            and not getattr(
+                oggetto,
+                "Label",
+                ""
+            ).startswith(
                 "Gnomone - "
             )
         ]
@@ -444,24 +489,61 @@ def crea_piastra(doc, gruppo, p):
 
 
 # ============================================================
-# COORDINATE ATTACCO GNOMONE
+# COORDINATE PROIEZIONE PUNTA E ATTACCO GNOMONE
 # ============================================================
 
-def coordinate_attacco(p):
+def coordinate_proiezione_punta(p):
 
     x = p["larghezza"] * p["x_attacco"]
 
-    if p["orientamento"] == "ORIZZONTALE":
-
-        quota = p["quota_attacco_orizzontale"]
-
-    else:
-
-        quota = p["quota_attacco"]
-
-    y = p["altezza"] * quota
+    y = p["altezza"] * p["quota_attacco"]
 
     return x, y
+
+
+def coordinate_attacco(p):
+
+    x, y = coordinate_proiezione_punta(p)
+    phi = math.radians(p["latitudine"])
+    orientamento = p["orientamento"]
+
+    if orientamento == "SUD":
+        y += p["lunghezza_gnomone"] * math.sin(phi)
+
+    elif orientamento == "ORIZZONTALE":
+        segno_nord = 1.0 if p["latitudine"] >= 0 else -1.0
+        y -= (
+            segno_nord
+            * p["lunghezza_gnomone"]
+            * math.cos(phi)
+        )
+
+    return x, y
+
+
+def punti_attacco_gnomone(p, x0, y0):
+
+    phi = math.radians(p["latitudine"])
+    lunghezza = p["lunghezza_gnomone"]
+
+    if p["orientamento"] in ("EST", "OVEST"):
+
+        segno = 1.0 if p["orientamento"] == "EST" else -1.0
+        dx = segno * math.cos(phi)
+        dy = math.sin(phi)
+
+        return (
+            (
+                x0 - dx * lunghezza / 2.0,
+                y0 - dy * lunghezza / 2.0
+            ),
+            (
+                x0 + dx * lunghezza / 2.0,
+                y0 + dy * lunghezza / 2.0
+            )
+        )
+
+    return ((x0, y0),)
 
 
 # ============================================================
@@ -698,6 +780,17 @@ def crea_linee_orarie_sud(
                 continue
 
             inizio, fine = segmento
+
+        segmento = segmento_nel_quadrante(
+            inizio[0],
+            inizio[1],
+            fine[0],
+            fine[1],
+            p
+        )
+        if segmento is None:
+            continue
+        inizio, fine = segmento
 
         if disegna_linee:
 
@@ -956,6 +1049,17 @@ def crea_linee_orarie_orizzontale(
                 continue
 
             inizio, fine = segmento
+
+        segmento = segmento_nel_quadrante(
+            inizio[0],
+            inizio[1],
+            fine[0],
+            fine[1],
+            p
+        )
+        if segmento is None:
+            continue
+        inizio, fine = segmento
 
         if disegna_linee:
 
@@ -1710,57 +1814,118 @@ def crea_gnomone(doc, gruppo, p, x0, y0):
 
 def crea_riferimento_gnomone(doc, gruppo, p, x0, y0):
 
-    phi = math.radians(p["latitudine"])
-    lunghezza = p["lunghezza_gnomone"]
     z = p["quota_linee"] + 0.05
-
-    if p["orientamento"] in ("EST", "OVEST"):
-
-        segno = 1.0 if p["orientamento"] == "EST" else -1.0
-        dx = segno * math.cos(phi)
-        dy = math.sin(phi)
-
-        punti_base = (
-            (
-                x0 - dx * lunghezza / 2.0,
-                y0 - dy * lunghezza / 2.0
-            ),
-            (
-                x0 + dx * lunghezza / 2.0,
-                y0 + dy * lunghezza / 2.0
-            )
-        )
-
-    else:
-
-        punti_base = ((x0, y0),)
+    proiezione = coordinate_proiezione_punta(p)
+    punti_base = punti_attacco_gnomone(p, x0, y0)
+    colore = (0.0, 0.0, 0.0)
+    raggio = p["raggio_riferimento_gnomone"]
+    proiezione_interna = punto_nel_quadrante(
+        proiezione[0],
+        proiezione[1],
+        p
+    )
+    attacchi_interni = all(
+        punto_nel_quadrante(x, y, p)
+        for x, y in punti_base
+    )
 
     cerchi = [
         Part.makeCylinder(
-            p["raggio_gnomone"],
+            raggio,
             0.1,
             App.Vector(x, y, z),
             App.Vector(0, 0, 1)
         )
         for x, y in punti_base
     ]
-
-    shape = Part.makeCompound(
-        cerchi
-    )
-
     obj = doc.addObject(
         "Part::Feature",
         "RiferimentoGnomone"
     )
 
     obj.Label = "Punti attacco gnomone"
-    obj.Shape = shape
-    obj.ViewObject.ShapeColor = p["colore_gnomone"]
-    obj.ViewObject.LineColor = p["colore_gnomone"]
+    obj.Shape = Part.makeCompound(cerchi)
+    obj.ViewObject.ShapeColor = colore
+    obj.ViewObject.LineColor = colore
     obj.ViewObject.LineWidth = p["spessore_linee"] + 0.5
+    obj.addProperty(
+        "App::PropertyBool",
+        "EscludiDaInquadratura",
+        "Visualizzazione"
+    )
+    obj.EscludiDaInquadratura = True
+    obj.addProperty(
+        "App::PropertyBool",
+        "IncludiNelPDF",
+        "Visualizzazione"
+    )
+    obj.IncludiNelPDF = attacchi_interni
 
     gruppo.addObject(obj)
+
+    proiezione_obj = doc.addObject(
+        "Part::Feature",
+        "ProiezioneGnomone"
+    )
+    proiezione_obj.Label = "Proiezione punta gnomone"
+    proiezione_obj.Shape = Part.makeCylinder(
+        raggio,
+        0.1,
+        App.Vector(proiezione[0], proiezione[1], z),
+        App.Vector(0, 0, 1)
+    )
+    proiezione_obj.ViewObject.ShapeColor = colore
+    proiezione_obj.ViewObject.LineColor = colore
+    proiezione_obj.ViewObject.LineWidth = p["spessore_linee"] + 0.5
+    proiezione_obj.addProperty(
+        "App::PropertyBool",
+        "EscludiDaInquadratura",
+        "Visualizzazione"
+    )
+    proiezione_obj.EscludiDaInquadratura = True
+    proiezione_obj.addProperty(
+        "App::PropertyBool",
+        "IncludiNelPDF",
+        "Visualizzazione"
+    )
+    proiezione_obj.IncludiNelPDF = True
+    gruppo.addObject(proiezione_obj)
+
+    punto_proiezione = App.Vector(
+        proiezione[0],
+        proiezione[1],
+        z
+    )
+    for indice, (x, y) in enumerate(punti_base, start=1):
+        punto_attacco = App.Vector(x, y, z)
+        collegamento = crea_linea(
+            doc,
+            gruppo,
+            "CollegamentoRiferimentoGnomone%d" % indice,
+            punto_attacco,
+            punto_proiezione,
+            colore=colore,
+            spessore=p["spessore_riferimento_gnomone"],
+            tratteggio=(
+                p["tratto_linee_orarie"],
+                p["spazio_linee_orarie"]
+            )
+        )
+        collegamento.addProperty(
+            "App::PropertyBool",
+            "EscludiDaInquadratura",
+            "Visualizzazione"
+        )
+        collegamento.EscludiDaInquadratura = True
+        collegamento.addProperty(
+            "App::PropertyBool",
+            "IncludiNelPDF",
+            "Visualizzazione"
+        )
+        collegamento.IncludiNelPDF = (
+            attacchi_interni
+            and proiezione_interna
+        )
 
     return obj
 
@@ -1779,19 +1944,11 @@ def crea(**modifiche):
 
     x0, y0 = coordinate_attacco(p)
 
-    if not (
-
+    attacco_esterno = not (
         0 <= x0 <= p["larghezza"]
-
         and
-
         0 <= y0 <= p["altezza"]
-
-    ):
-
-        raise ValueError(
-            "Punto di attacco esterno al quadrante"
-        )
+    )
 
     if (
         p["orientamento"] == "ORIZZONTALE"
@@ -2036,7 +2193,24 @@ def crea(**modifiche):
 
             view.viewAxonometric()
 
-        view.fitAll()
+        riferimenti_nascosti = []
+        for oggetto in doc.Objects:
+            if (
+                getattr(
+                    oggetto,
+                    "EscludiDaInquadratura",
+                    False
+                )
+                and oggetto.ViewObject.Visibility
+            ):
+                oggetto.ViewObject.Visibility = False
+                riferimenti_nascosti.append(oggetto)
+
+        try:
+            view.fitAll()
+        finally:
+            for oggetto in riferimenti_nascosti:
+                oggetto.ViewObject.Visibility = True
 
     except Exception as errore:
 
@@ -2066,6 +2240,12 @@ def crea(**modifiche):
     )
 
     print("Punto attacco:", x0, y0)
+
+    if attacco_esterno:
+        print(
+            "Avviso: il punto di attacco reale e' esterno "
+            "al quadrante"
+        )
 
     print("Ore disegnate:", ore_illuminate(p))
 
