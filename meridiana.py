@@ -30,7 +30,10 @@ from geometria import (
     tratteggio_linee_orarie,
     crea_curva,
     crea_segmenti_curva,
-    crea_testo as crea_testo_base
+    crea_testo as crea_testo_base,
+    versori_quadrante,
+    direzione_gnomone_generica,
+    gnomone_rettangolare
 )
 
 
@@ -507,6 +510,30 @@ def coordinate_attacco(p):
     phi = math.radians(p["latitudine"])
     orientamento = p["orientamento_quadrante"]
 
+    rettangolare = gnomone_rettangolare(p)
+    if rettangolare:
+        return x, y
+
+    if orientamento in (
+        "SUD",
+        "EST",
+        "OVEST",
+        "NORD",
+        "VERTICALE",
+        "ORIZZONTALE",
+        "ORIZZONTALE_INCLINATO",
+    ):
+        normale, asse_x, asse_y = versori_quadrante(p)
+        gnomone = direzione_gnomone_generica(p)
+        return (
+            x - p["lunghezza_gnomone"] * sum(
+                gnomone[i] * asse_x[i] for i in range(3)
+            ),
+            y - p["lunghezza_gnomone"] * sum(
+                gnomone[i] * asse_y[i] for i in range(3)
+            ),
+        )
+
     if orientamento == "SUD":
         y += p["lunghezza_gnomone"] * math.sin(phi)
 
@@ -523,23 +550,27 @@ def coordinate_attacco(p):
 
 def punti_attacco_gnomone(p, x0, y0):
 
-    phi = math.radians(p["latitudine"])
     lunghezza = p["lunghezza_gnomone"]
 
-    if p["orientamento_quadrante"] in ("EST", "OVEST"):
-
-        segno = 1.0 if p["orientamento_quadrante"] == "EST" else -1.0
-        dx = segno * math.cos(phi)
-        dy = math.sin(phi)
-
+    rettangolare = gnomone_rettangolare(p)
+    if rettangolare:
+        _, asse_x, asse_y = versori_quadrante(p)
+        gnomone = direzione_gnomone_generica(p)
+        dx = sum(gnomone[i] * asse_x[i] for i in range(3))
+        dy = sum(gnomone[i] * asse_y[i] for i in range(3))
+        centro_x = x0
+        centro_y = y0
+        lunghezza_direzione = math.hypot(dx, dy)
+        dx /= lunghezza_direzione
+        dy /= lunghezza_direzione
         return (
             (
-                x0 - dx * lunghezza / 2.0,
-                y0 - dy * lunghezza / 2.0
+                centro_x - dx * lunghezza / 2.0,
+                centro_y - dy * lunghezza / 2.0
             ),
             (
-                x0 + dx * lunghezza / 2.0,
-                y0 + dy * lunghezza / 2.0
+                centro_x + dx * lunghezza / 2.0,
+                centro_y + dy * lunghezza / 2.0
             )
         )
 
@@ -885,24 +916,29 @@ def crea_linee_orarie_est_ovest(
 
         H = angolo_orario_ora(ora, p)
 
-        # Le linee orarie EST/OVEST sono parallele al gnomone.
-        # I loro estremi sono fissati dalle due declinazioni
-        # dei solstizi, non dai bordi del quadrante.
-        ombra_inverno = punto_ombra(
-            p,
-            delta_inverno,
-            H,
-            controlla_illuminazione=False
-        )
+        # Le linee orarie sono parallele al gnomone. Si usano solo
+        # le declinazioni che illuminano davvero il piano, evitando
+        # di collegare un solstizio che si trova sul retro del quadrante.
+        punti_illuminati = []
+        for indice in range(81):
+            delta = (
+                delta_inverno
+                + (delta_estate - delta_inverno) * indice / 80.0
+            )
+            if not sole_illumina_superficie(p, delta, H):
+                continue
+            ombra = punto_ombra(
+                p,
+                delta,
+                H,
+                controlla_illuminazione=False
+            )
+            if ombra is not None:
+                punti_illuminati.append(ombra)
 
-        ombra_estate = punto_ombra(
-            p,
-            delta_estate,
-            H,
-            controlla_illuminazione=False
-        )
-
-        if ombra_inverno is not None and ombra_estate is not None:
+        if len(punti_illuminati) >= 2:
+            ombra_inverno = punti_illuminati[0]
+            ombra_estate = punti_illuminati[-1]
 
             segmento = segmento_nel_quadrante(
                 x0 + ombra_inverno[0],
@@ -916,6 +952,12 @@ def crea_linee_orarie_est_ovest(
                 continue
 
             punto_inizio, punto_fine = segmento
+
+            if math.hypot(
+                punto_fine[0] - punto_inizio[0],
+                punto_fine[1] - punto_inizio[1]
+            ) <= 0.000001:
+                continue
 
             if disegna_linee:
 
@@ -1131,7 +1173,7 @@ def crea_linee_orarie(
             disegna_linee
         )
 
-    elif orientamento == "ORIZZONTALE":
+    elif orientamento in ("ORIZZONTALE", "ORIZZONTALE_INCLINATO"):
 
         crea_linee_orarie_orizzontale(
             doc,
@@ -1180,12 +1222,7 @@ def crea_curve_calendariali(
     # Le curve calendariali vengono estese sull'intero
     # intervallo geometrico della giornata. I punti fuori
     # dal quadrante vengono poi eliminati.
-    if p["orientamento_quadrante"] in (
-        "SUD",
-        "EST",
-        "OVEST",
-        "ORIZZONTALE"
-    ):
+    if p["tipo_quadrante"] in ("VERTICALE", "ORIZZONTALE"):
 
         H_inizio = math.radians(-89.9)
         H_fine = math.radians(89.9)
@@ -1622,11 +1659,72 @@ def crea_gnomone(doc, gruppo, p, x0, y0):
 
     orientamento = p["orientamento_quadrante"]
 
+    rettangolare = gnomone_rettangolare(p)
+
+    if rettangolare:
+        _, asse_x, asse_y = versori_quadrante(p)
+        gnomone_mondo = direzione_gnomone_generica(p)
+        dx = sum(gnomone_mondo[i] * asse_x[i] for i in range(3))
+        dy = sum(gnomone_mondo[i] * asse_y[i] for i in range(3))
+        lunghezza_direzione = math.hypot(dx, dy)
+        dx /= lunghezza_direzione
+        dy /= lunghezza_direzione
+        distanza = p["distanza_nodus_parete"]
+        centro = App.Vector(
+            x0,
+            y0,
+            distanza
+        )
+        direzione_barra = App.Vector(dx, dy, 0)
+        punto1 = centro - direzione_barra * (lunghezza / 2.0)
+        punto2 = centro + direzione_barra * (lunghezza / 2.0)
+        asta = Part.makeCylinder(
+            raggio,
+            lunghezza,
+            punto1,
+            direzione_barra
+        )
+        supporto1 = Part.makeCylinder(
+            raggio * 0.8,
+            distanza,
+            App.Vector(punto1.x, punto1.y, 0),
+            App.Vector(0, 0, 1)
+        )
+        supporto2 = Part.makeCylinder(
+            raggio * 0.8,
+            distanza,
+            App.Vector(punto2.x, punto2.y, 0),
+            App.Vector(0, 0, 1)
+        )
+        nodus = Part.makeSphere(raggio * 1.8, centro)
+        shape = Part.makeCompound([asta, supporto1, supporto2, nodus])
+
+    elif orientamento in (
+        "SUD",
+        "EST",
+        "OVEST",
+        "NORD",
+        "VERTICALE",
+        "ORIZZONTALE",
+        "ORIZZONTALE_INCLINATO",
+    ):
+        normale, asse_x, asse_y = versori_quadrante(p)
+        gnomone_mondo = direzione_gnomone_generica(p)
+        direzione = App.Vector(
+            sum(gnomone_mondo[i] * asse_x[i] for i in range(3)),
+            sum(gnomone_mondo[i] * asse_y[i] for i in range(3)),
+            sum(gnomone_mondo[i] * normale[i] for i in range(3)),
+        )
+        base = App.Vector(x0, y0, 0)
+        asta = Part.makeCylinder(raggio, lunghezza, base, direzione)
+        punta = base + direzione * lunghezza
+        shape = Part.makeCompound([asta, Part.makeSphere(raggio * 1.8, punta)])
+    # --------------------------------------------------------
     # --------------------------------------------------------
     # SUD
     # --------------------------------------------------------
 
-    if orientamento == "SUD":
+    elif orientamento == "SUD":
 
         direzione = App.Vector(
 

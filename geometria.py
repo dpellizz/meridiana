@@ -10,6 +10,86 @@ import math
 from astronomia import vettore_sole
 
 
+def versori_quadrante(parametri):
+    """Restituisce normale, asse X e asse Y del piano del quadrante."""
+    nord = math.radians(parametri["inclinazione_nord"])
+    est = math.radians(parametri["inclinazione_est"])
+    inclinazione = -nord
+    normale = (
+        math.sin(inclinazione) * math.sin(est),
+        -math.sin(inclinazione) * math.cos(est),
+        math.cos(inclinazione),
+    )
+    asse_x = (math.cos(est), math.sin(est), 0.0)
+    asse_y = (
+        -math.cos(inclinazione) * math.sin(est),
+        math.cos(inclinazione) * math.cos(est),
+        math.sin(inclinazione),
+    )
+
+    return normale, asse_x, asse_y
+
+
+def direzione_gnomone_generica(parametri):
+    latitudine = math.radians(parametri["latitudine"])
+    segno_nord = 1.0 if parametri["latitudine"] >= 0 else -1.0
+    asse_terrestre = (
+        0.0,
+        segno_nord * math.cos(abs(latitudine)),
+        math.sin(abs(latitudine)),
+    )
+    normale, _, _ = versori_quadrante(parametri)
+    if _prodotto(asse_terrestre, normale) < 0.0:
+        return tuple(-componente for componente in asse_terrestre)
+    return asse_terrestre
+
+
+def angolo_gnomone_quadrante(parametri):
+    normale, _, _ = versori_quadrante(parametri)
+    gnomone = direzione_gnomone_generica(parametri)
+    componente_normale = abs(_prodotto(gnomone, normale))
+    componente_normale = min(1.0, max(0.0, componente_normale))
+    return math.degrees(math.asin(componente_normale))
+
+
+def gnomone_rettangolare(parametri):
+    angolo = angolo_gnomone_quadrante(parametri)
+    return angolo <= parametri["angolo_limite_nodus_rettangolare"]
+
+
+def _prodotto(vettore_a, vettore_b):
+    return sum(a * b for a, b in zip(vettore_a, vettore_b))
+
+
+def _punto_ombra_piano_inclinato(parametri, est, nord, alto):
+    normale, asse_x, asse_y = versori_quadrante(parametri)
+    lunghezza = parametri["lunghezza_gnomone"]
+
+    # Il gnomone è inclinato tra la normale del quadrante e la verticale
+    # (verticale) oppure verso Nord (orizzontale), in funzione della latitudine.
+    gnomone = direzione_gnomone_generica(parametri)
+
+    rettangolare = gnomone_rettangolare(parametri)
+    if rettangolare:
+        nodus = tuple(
+            parametri["distanza_nodus_parete"] * componente
+            for componente in normale
+        )
+    else:
+        nodus = tuple(lunghezza * componente for componente in gnomone)
+    sole = (est, nord, alto)
+    denominatore = _prodotto(sole, normale)
+    if abs(denominatore) <= 0.00001:
+        return None
+
+    parametro = _prodotto(nodus, normale) / denominatore
+    punto = tuple(
+        nodus[indice] - parametro * sole[indice]
+        for indice in range(3)
+    )
+    return _prodotto(punto, asse_x), _prodotto(punto, asse_y)
+
+
 # ============================================================
 # CALCOLO DEL PUNTO D'OMBRA
 #
@@ -44,6 +124,18 @@ def sole_illumina_superficie(
     if orientamento == "OVEST":
         return -est > 0.00001
 
+    if orientamento in (
+        "SUD",
+        "EST",
+        "OVEST",
+        "NORD",
+        "VERTICALE",
+        "ORIZZONTALE",
+        "ORIZZONTALE_INCLINATO",
+    ):
+        normale, _, _ = versori_quadrante(parametri)
+        return _prodotto((est, nord, alto), normale) > 0.00001
+
     if orientamento == "ORIZZONTALE":
         return True
 
@@ -74,17 +166,15 @@ def punto_ombra(
         parametri["latitudine"]
     )
 
-    # Il Sole deve essere sopra l'orizzonte
-
     if (
         controlla_illuminazione
-        and not sole_illumina_superficie(
-            parametri,
-            delta,
-            H
-        )
+        and not sole_illumina_superficie(parametri, delta, H)
     ):
         return None
+
+    return _punto_ombra_piano_inclinato(parametri, est, nord, alto)
+
+    # Il Sole deve essere sopra l'orizzonte
 
     # --------------------------------------------------------
     # MERIDIANA SUD

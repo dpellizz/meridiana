@@ -24,13 +24,15 @@ PARAMETRI = {
     "longitudine": 0,
     
     # --------------------------------------------------------
-    # ORIENTAMENTO
-    # SUD / EST / OVEST / ORIZZONTALE
+    # INCLINAZIONI DEL QUADRANTE
     # --------------------------------------------------------
 
-    # Parete o piano del quadrante:
-    # SUD, EST, OVEST oppure ORIZZONTALE.
-    "orientamento_quadrante": "",
+    # Inclinazione rispetto al piano orizzontale: da -90 (verticale)
+    # a 0 (orizzontale).
+    "inclinazione_nord": 0.0,
+
+    # Rotazione della normale verso Est/Ovest, da -180 a 180 gradi.
+    "inclinazione_est": 0.0,
 
     # --------------------------------------------------------
     # DIMENSIONI QUADRANTE (mm)
@@ -74,6 +76,11 @@ PARAMETRI = {
     # Distanza del nodus dalla parete per EST/OVEST, in mm.
     # Per le altre configurazioni non determina l'inclinazione.
     "distanza_nodus_parete": 60.0,
+
+    # Soglia angolare per la scelta del gnomone.
+    # Angolo effettivo <= soglia: nodus rettangolare.
+    # Angolo effettivo > soglia: stilo classico.
+    "angolo_limite_nodus_rettangolare": 2.0,
 
     # --------------------------------------------------------
     # CURVE CALENDARIALI
@@ -293,7 +300,8 @@ CONFIGURAZIONE = {
         "longitudine": PARAMETRI["longitudine"],
     },
     "quadrante": {
-        "orientamento_quadrante": PARAMETRI["orientamento_quadrante"],
+        "inclinazione_nord": PARAMETRI["inclinazione_nord"],
+        "inclinazione_est": PARAMETRI["inclinazione_est"],
         "larghezza": PARAMETRI["larghezza"],
         "altezza": PARAMETRI["altezza"],
         "spessore_piastra": PARAMETRI["spessore_piastra"],
@@ -305,6 +313,9 @@ CONFIGURAZIONE = {
             "raggio_punti_riferimento_gnomone"
         ],
         "distanza_nodus_parete": PARAMETRI["distanza_nodus_parete"],
+        "angolo_limite_nodus_rettangolare": PARAMETRI[
+            "angolo_limite_nodus_rettangolare"
+        ],
         "posizione_punta": {
             "posizione_x": PARAMETRI["posizione_x_punta_gnomone"],
             "posizione_y": PARAMETRI["posizione_y_punta_gnomone"],
@@ -451,7 +462,8 @@ def _appiattisci_configurazione(configurazione):
         "latitudine": luogo["latitudine"],
         "longitudine": luogo["longitudine"],
         "anno": tempo["anno"],
-        "orientamento_quadrante": quadrante["orientamento_quadrante"],
+        "inclinazione_nord": quadrante["inclinazione_nord"],
+        "inclinazione_est": quadrante["inclinazione_est"],
         "larghezza": quadrante["larghezza"],
         "altezza": quadrante["altezza"],
         "spessore_piastra": quadrante["spessore_piastra"],
@@ -463,6 +475,9 @@ def _appiattisci_configurazione(configurazione):
             "raggio_punti_riferimento"
         ],
         "distanza_nodus_parete": gnomone["distanza_nodus_parete"],
+        "angolo_limite_nodus_rettangolare": gnomone[
+            "angolo_limite_nodus_rettangolare"
+        ],
         "definizioni_curve_calendariali": definizioni_curve_calendariali,
         "campioni_curve": curve["campioni"],
         "disegna_curve_oltre_illuminazione": curve[
@@ -574,20 +589,41 @@ def get_parametri(**modifiche):
     p["riferimento_analemma"] = p["riferimento_orario"]
     p["riferimento_linee_orarie"] = p["riferimento_orario"]
 
-    p["orientamento_quadrante"] = p["orientamento_quadrante"].upper()
+    if (
+        isinstance(p["inclinazione_nord"], bool)
+        or not isinstance(p["inclinazione_nord"], (int, float))
+        or not -90.0 <= p["inclinazione_nord"] <= 0.0
+    ):
+        raise ValueError("Inclinazione Nord non valida: usare gradi tra -90 e 0")
 
-    orientamenti = (
-        "SUD",
-        "EST",
-        "OVEST",
-        "ORIZZONTALE"
+    if (
+        isinstance(p["inclinazione_est"], bool)
+        or not isinstance(p["inclinazione_est"], (int, float))
+        or not -180.0 <= p["inclinazione_est"] <= 180.0
+    ):
+        raise ValueError("Inclinazione Est non valida: usare gradi tra -180 e 180")
+
+    inclinazione_nord = p["inclinazione_nord"]
+    inclinazione_est = p["inclinazione_est"]
+    p["tipo_quadrante"] = (
+        "VERTICALE" if inclinazione_nord == -90.0 else "ORIZZONTALE"
     )
-
-    if p["orientamento_quadrante"] not in orientamenti:
-
-        raise ValueError(
-            "Orientamento ammesso: SUD, EST, OVEST, ORIZZONTALE"
-        )
+    if inclinazione_nord == -90.0:
+        if inclinazione_est == 0:
+            orientamento = "SUD"
+        elif inclinazione_est == 90:
+            orientamento = "EST"
+        elif inclinazione_est == -90:
+            orientamento = "OVEST"
+        elif abs(inclinazione_est) == 180:
+            orientamento = "NORD"
+        else:
+            orientamento = "VERTICALE"
+    elif inclinazione_nord == 0 and inclinazione_est == 0:
+        orientamento = "ORIZZONTALE"
+    else:
+        orientamento = "ORIZZONTALE_INCLINATO"
+    p["orientamento_quadrante"] = orientamento
 
     # Coordinate geografiche
 
@@ -626,6 +662,18 @@ def get_parametri(**modifiche):
 
     if p["distanza_nodus_parete"] <= 0:
         raise ValueError("Stacco gnomone non valido")
+
+    if (
+        isinstance(p["angolo_limite_nodus_rettangolare"], bool)
+        or not isinstance(
+            p["angolo_limite_nodus_rettangolare"],
+            (int, float)
+        )
+        or not 0.0 <= p["angolo_limite_nodus_rettangolare"] <= 90.0
+    ):
+        raise ValueError(
+            "Soglia angolare nodus rettangolare non valida"
+        )
 
     if (
         not isinstance(p["diametro_punti_data"], (int, float))
@@ -672,12 +720,12 @@ def get_parametri(**modifiche):
     orari_analemma = {
 
         "SUD": 12.0,
-
         "EST": 9.0,
-
         "OVEST": 15.0,
-
+        "VERTICALE": 12.0,
+        "NORD": 12.0,
         "ORIZZONTALE": 12.0,
+        "ORIZZONTALE_INCLINATO": 12.0,
 
     }
 
