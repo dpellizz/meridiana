@@ -46,19 +46,15 @@ PARAMETRI = {
     "spessore": 2.0,
 
     # --------------------------------------------------------
-    # POSIZIONE ATTACCO GNOMONE
+    # POSIZIONE PROIEZIONE PUNTA GNOMONE
     # --------------------------------------------------------
 
-    # Quota verticale dell'attacco per SUD, EST e OVEST.
+    # Quota verticale della proiezione della punta.
     # E' una frazione dell'altezza: 0 = bordo inferiore,
     # 1 = bordo superiore.
     "quota_attacco": 0.0,
 
-    # Quota verticale dell'attacco per ORIZZONTALE.
-    # E' una frazione dell'altezza del quadrante.
-    "quota_attacco_orizzontale": 0.0,
-
-    # Posizione orizzontale dell'attacco come frazione
+    # Posizione orizzontale della proiezione della punta come frazione
     # della larghezza: 0 = bordo sinistro, 1 = destro.
     "x_attacco": 0.0,
 
@@ -71,6 +67,9 @@ PARAMETRI = {
 
     # Raggio del cilindro dello gnomone, in mm.
     "raggio_gnomone": 1.0,
+
+    # Raggio dei punti di riferimento dello gnomone, in mm.
+    "raggio_riferimento_gnomone": 0.5,
 
     # Distanza del nodus dalla parete per EST/OVEST, in mm.
     # Per le altre configurazioni non determina l'inclinazione.
@@ -181,7 +180,8 @@ PARAMETRI = {
     # Se True, crea lo gnomone 3D.
     "crea_gnomone": True,
 
-    # Se True, evidenzia in 2D i punti di attacco dello gnomone.
+    # Se True, evidenzia in 2D i punti di attacco e la proiezione
+    # della punta dello gnomone.
     "crea_riferimento_gnomone": True,
 
     # Se True, esporta il quadrante in un PDF a scala 1:1.
@@ -212,6 +212,10 @@ PARAMETRI = {
 
     # Spessore grafico delle linee in FreeCAD.
     "spessore_linee": 5.0,
+
+    # Spessore della linea di collegamento dei riferimenti dello
+    # gnomone in FreeCAD.
+    "spessore_riferimento_gnomone": 1.0,
 
     # Spessore delle sole linee orarie. La linea di mezzogiorno
     # e' disegnata 0.8 piu' spessa.
@@ -290,11 +294,11 @@ CONFIGURAZIONE = {
     "gnomone": {
         "lunghezza": PARAMETRI["lunghezza_gnomone"],
         "raggio": PARAMETRI["raggio_gnomone"],
+        "raggio_riferimento": PARAMETRI["raggio_riferimento_gnomone"],
         "stacco": PARAMETRI["stacco_gnomone"],
         "posizione": {
             "x": PARAMETRI["x_attacco"],
             "verticale": PARAMETRI["quota_attacco"],
-            "verticale_orizzontale": PARAMETRI["quota_attacco_orizzontale"],
         },
     },
     "curve": {
@@ -343,6 +347,9 @@ CONFIGURAZIONE = {
     "stile": {
         "quota_linee": PARAMETRI["quota_linee"],
         "spessore_linee": PARAMETRI["spessore_linee"],
+        "spessore_riferimento_gnomone": PARAMETRI[
+            "spessore_riferimento_gnomone"
+        ],
         "spessore_linee_orarie": PARAMETRI["spessore_linee_orarie"],
         "linee_orarie_tratteggiate": PARAMETRI["linee_orarie_tratteggiate"],
         "linee_orarie_tra_solstizi": PARAMETRI["linee_orarie_tra_solstizi"],
@@ -422,9 +429,9 @@ def _appiattisci_configurazione(configurazione):
         "spessore": quadrante["spessore"],
         "x_attacco": posizione["x"],
         "quota_attacco": posizione["verticale"],
-        "quota_attacco_orizzontale": posizione["verticale_orizzontale"],
         "lunghezza_gnomone": gnomone["lunghezza"],
         "raggio_gnomone": gnomone["raggio"],
+        "raggio_riferimento_gnomone": gnomone["raggio_riferimento"],
         "stacco_gnomone": gnomone["stacco"],
         "date_curve": date_curve,
         "campioni_curve": curve["campioni"],
@@ -450,6 +457,9 @@ def _appiattisci_configurazione(configurazione):
         "crea_etichette_curve": etichette["curve"],
         "quota_linee": stile["quota_linee"],
         "spessore_linee": stile["spessore_linee"],
+        "spessore_riferimento_gnomone": stile[
+            "spessore_riferimento_gnomone"
+        ],
         "spessore_linee_orarie": stile["spessore_linee_orarie"],
         "linee_orarie_tratteggiate": stile["linee_orarie_tratteggiate"],
         "linee_orarie_tra_solstizi": stile["linee_orarie_tra_solstizi"],
@@ -555,9 +565,6 @@ def get_parametri(**modifiche):
     if not 0 < p["quota_attacco"] < 1:
         raise ValueError("Quota attacco verticale non valida")
 
-    if not 0 < p["quota_attacco_orizzontale"] < 1:
-        raise ValueError("Quota attacco orizzontale non valida")
-
     # Gnomone
 
     if p["lunghezza_gnomone"] <= 0:
@@ -565,6 +572,9 @@ def get_parametri(**modifiche):
 
     if p["raggio_gnomone"] <= 0:
         raise ValueError("Raggio gnomone non valido")
+
+    if p["raggio_riferimento_gnomone"] <= 0:
+        raise ValueError("Raggio riferimento gnomone non valido")
 
     if p["stacco_gnomone"] <= 0:
         raise ValueError("Stacco gnomone non valido")
@@ -729,6 +739,7 @@ def get_parametri(**modifiche):
 
     for nome in (
         "spessore_linee",
+        "spessore_riferimento_gnomone",
         "spessore_linee_orarie",
         "spessore_analemma"
     ):
