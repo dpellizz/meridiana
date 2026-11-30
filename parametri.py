@@ -30,7 +30,7 @@ PARAMETRI = {
 
     # Parete o piano del quadrante:
     # SUD, EST, OVEST oppure ORIZZONTALE.
-    "orientamento": "",
+    "orientamento_quadrante": "",
 
     # --------------------------------------------------------
     # DIMENSIONI QUADRANTE (mm)
@@ -43,7 +43,7 @@ PARAMETRI = {
     "altezza": 0.0,
 
     # Spessore della piastra, in mm.
-    "spessore": 2.0,
+    "spessore_piastra": 2.0,
 
     # --------------------------------------------------------
     # POSIZIONE PROIEZIONE PUNTA GNOMONE
@@ -52,11 +52,11 @@ PARAMETRI = {
     # Quota verticale della proiezione della punta.
     # E' una frazione dell'altezza: 0 = bordo inferiore,
     # 1 = bordo superiore.
-    "gnomone_posizione_verticale": 0.0,
+    "posizione_y_punta_gnomone": 0.0,
 
     # Posizione orizzontale della proiezione della punta come frazione
     # della larghezza: 0 = bordo sinistro, 1 = destro.
-    "gnomone_posizione_orizzontale": 0.0,
+    "posizione_x_punta_gnomone": 0.0,
 
     # --------------------------------------------------------
     # GNOMONE (mm)
@@ -69,11 +69,11 @@ PARAMETRI = {
     "raggio_gnomone": 1.0,
 
     # Raggio dei punti di riferimento dello gnomone, in mm.
-    "raggio_riferimento_gnomone": 0.5,
+    "raggio_punti_riferimento_gnomone": 0.5,
 
     # Distanza del nodus dalla parete per EST/OVEST, in mm.
     # Per le altre configurazioni non determina l'inclinazione.
-    "stacco_gnomone": 60.0,
+    "distanza_nodus_parete": 60.0,
 
     # --------------------------------------------------------
     # CURVE CALENDARIALI
@@ -92,7 +92,7 @@ PARAMETRI = {
     # equinozi.
     #
     # Le date non devono essere duplicate.
-    "date_curve": [
+    "definizioni_curve_calendariali": [
 
         ("EQUI PRIMAVERA", 3, 20, 0.0),
         
@@ -112,12 +112,12 @@ PARAMETRI = {
     # Se True, estende le curve secondo la geometria solare
     # anche oltre i periodi di illuminazione effettiva.
     # I tratti fuori dalla piastra vengono comunque esclusi.
-    "estendi_curve_calendariali": True,
+    "disegna_curve_oltre_illuminazione": True,
 
     # Elenco degli istanti da rappresentare con un punto.
     # Ogni elemento e':
     # (mese, giorno, ora, minuto).
-    "date_punti": [
+    "istanti_da_rappresentare": [
         (3,7, 12, 00),
         (11,18,12,00),
         (8, 2, 12, 00),
@@ -127,7 +127,7 @@ PARAMETRI = {
     ],
 
     # Diametro dei punti sul quadrante, in mm.
-    "diametro_punti": 0.2,
+    "diametro_punti_data": 0.2,
 
     # --------------------------------------------------------
     # ANALEMMA
@@ -139,12 +139,12 @@ PARAMETRI = {
     # Se True, crea un analemma separato per ogni ora
     # in cui la superficie e' illuminata almeno un giorno
     # dell'anno. Se False, usa solo ora_analemma.
-    "analemma_tutte_ore_luce": True,
+    "analemma_per_ogni_ora_illuminata": True,
 
     # Se True, disegna l'intero analemma geometrico, anche nei
     # tratti in cui il Sole non illumina la superficie.
     # I tratti fuori dalla piastra vengono comunque esclusi.
-    "estendi_analemma": False,
+    "disegna_analemma_oltre_illuminazione": False,
 
     # Ora dell'analemma singolo, in ore decimali.
     # None seleziona automaticamente:
@@ -166,11 +166,11 @@ PARAMETRI = {
 
     # Riferimento temporale di linee orarie e analemma:
     # solare_medio_locale, CET oppure CEST.
-    "riferimento_temporale": "CET",
+    "riferimento_orario": "CET",
 
     # Meridiano centrale del fuso, in gradi di longitudine.
     # Usato solo con CET o CEST; per l'Italia e' 15 gradi Est.
-    "meridiano_fuso": 15.0,
+    "meridiano_centrale_fuso": 15.0,
 
     # --------------------------------------------------------
     # CREAZIONE OGGETTI
@@ -190,7 +190,7 @@ PARAMETRI = {
     "crea_riferimento_gnomone": True,
 
     # Se True, esporta il quadrante in un PDF a scala 1:1.
-    "esporta_pdf_1_1": True,
+    "esporta_pdf_scala_1_1": True,
 
     # Percorso del PDF esportato, relativo o assoluto.
     "percorso_pdf": "/Users/dpellizz/Downloads/meridiana_1_1.pdf",
@@ -213,7 +213,7 @@ PARAMETRI = {
     # --------------------------------------------------------
 
     # Quota Z comune di linee, curve e testi stampabili, in mm.
-    "quota_linee": 0.0,
+    "quota_z_geometrie": 0.0,
 
     # Spessore grafico delle linee in FreeCAD.
     "spessore_linee": 5.0,
@@ -232,7 +232,7 @@ PARAMETRI = {
     # Se True, ogni linea oraria e' limitata al tratto compreso tra
     # le ombre dei due solstizi. Per EST e OVEST questo e' gia'
     # il comportamento standard.
-    "linee_orarie_tra_solstizi": True,
+    "limita_linee_orarie_ai_solstizi": True,
 
     # Lunghezza del tratto e dello spazio del tratteggio, in mm.
     "tratto_linee_orarie": 10.0,
@@ -258,16 +258,19 @@ PARAMETRI = {
     "colore_piastra": (1.00, 1.00, 1.00),
 
     # Colore RGB delle linee orarie.
-    "colore_ore": (0.12, 0.20, 0.38),
+    #"colore_linee_orarie": (0.12, 0.20, 0.38),
+    "colore_linee_orarie": (0.0, 0.0, 0.0),
 
     # Colore RGB della linea di mezzogiorno.
     "colore_mezzogiorno": (0.80, 0.12, 0.08),
 
     # Colore RGB delle curve calendariali.
-    "colore_mesi": (0.15, 0.48, 0.24),
+    #"colore_curve_calendariali": (0.15, 0.48, 0.24),
+    "colore_curve_calendariali": (0.0, 0.0, 0.0),
 
     # Colore RGB degli analemmi.
-    "colore_analemma": (0.75, 0.08, 0.60),
+    #"colore_analemma": (0.75, 0.08, 0.60),
+    "colore_analemma": (1.0, 0.00, 0.00),
 
     # Colori RGB per distinguere mezzore e intervalli di
     # cinque minuti quando vengono disegnati più analemmi.
@@ -288,26 +291,27 @@ CONFIGURAZIONE = {
     "luogo": {
         "latitudine": PARAMETRI["latitudine"],
         "longitudine": PARAMETRI["longitudine"],
-        "anno": PARAMETRI["anno"],
     },
     "quadrante": {
-        "orientamento": PARAMETRI["orientamento"],
+        "orientamento_quadrante": PARAMETRI["orientamento_quadrante"],
         "larghezza": PARAMETRI["larghezza"],
         "altezza": PARAMETRI["altezza"],
-        "spessore": PARAMETRI["spessore"],
+        "spessore_piastra": PARAMETRI["spessore_piastra"],
     },
     "gnomone": {
         "lunghezza": PARAMETRI["lunghezza_gnomone"],
         "raggio": PARAMETRI["raggio_gnomone"],
-        "raggio_riferimento": PARAMETRI["raggio_riferimento_gnomone"],
-        "stacco": PARAMETRI["stacco_gnomone"],
-        "posizione": {
-            "x": PARAMETRI["gnomone_posizione_orizzontale"],
-            "verticale": PARAMETRI["gnomone_posizione_verticale"],
+        "raggio_punti_riferimento": PARAMETRI[
+            "raggio_punti_riferimento_gnomone"
+        ],
+        "distanza_nodus_parete": PARAMETRI["distanza_nodus_parete"],
+        "posizione_punta": {
+            "posizione_x": PARAMETRI["posizione_x_punta_gnomone"],
+            "posizione_y": PARAMETRI["posizione_y_punta_gnomone"],
         },
     },
-    "curve": {
-        "date": [
+    "curve_calendariali": {
+        "definizioni": [
             {
                 "etichetta": etichetta,
                 "mese": mese,
@@ -315,67 +319,78 @@ CONFIGURAZIONE = {
                 "declinazione": declinazione,
             }
             for etichetta, mese, giorno, declinazione
-            in PARAMETRI["date_curve"]
+            in PARAMETRI["definizioni_curve_calendariali"]
         ],
         "campioni": PARAMETRI["campioni_curve"],
-        "estese": PARAMETRI["estendi_curve_calendariali"],
+        "oltre_illuminazione": PARAMETRI[
+            "disegna_curve_oltre_illuminazione"
+        ],
     },
-    "punti": {
-        "date": PARAMETRI["date_punti"],
-        "diametro": PARAMETRI["diametro_punti"],
+    "punti_data": {
+        "istanti": PARAMETRI["istanti_da_rappresentare"],
+        "diametro": PARAMETRI["diametro_punti_data"],
     },
     "analemma": {
         "abilitato": PARAMETRI["crea_analemma"],
-        "tutte_le_ore_illuminate": PARAMETRI["analemma_tutte_ore_luce"],
-        "esteso": PARAMETRI["estendi_analemma"],
+        "per_ogni_ora_illuminata": PARAMETRI[
+            "analemma_per_ogni_ora_illuminata"
+        ],
+        "oltre_illuminazione": PARAMETRI[
+            "disegna_analemma_oltre_illuminazione"
+        ],
         "ora": None,
         "passo_minuti": PARAMETRI["passo_analemma_minuti"],
         "periodo": PARAMETRI["periodo_analemma"],
-        "riferimento_temporale": PARAMETRI["riferimento_temporale"],
     },
     "tempo": {
-        "meridiano_fuso": PARAMETRI["meridiano_fuso"],
+        "anno": PARAMETRI["anno"],
+        "riferimento_orario": PARAMETRI["riferimento_orario"],
+        "meridiano_centrale_fuso": PARAMETRI["meridiano_centrale_fuso"],
     },
     "output": {
         "linee_orarie": PARAMETRI["crea_linee_orarie"],
         "piastra": PARAMETRI["crea_piastra"],
         "gnomone": PARAMETRI["crea_gnomone"],
         "riferimento_gnomone": PARAMETRI["crea_riferimento_gnomone"],
-        "esporta_pdf_1_1": PARAMETRI["esporta_pdf_1_1"],
-        "percorso_pdf": PARAMETRI["percorso_pdf"],
-        "margine_pdf": PARAMETRI["margine_pdf"],
+    },
+    "pdf": {
+        "esporta_scala_1_1": PARAMETRI["esporta_pdf_scala_1_1"],
+        "percorso": PARAMETRI["percorso_pdf"],
+        "margine": PARAMETRI["margine_pdf"],
     },
     "etichette": {
         "descrittive": PARAMETRI["crea_etichette_descrittive"],
-        "ore": PARAMETRI["crea_etichette_ore"],
-        "curve": PARAMETRI["crea_etichette_curve"],
+        "linee_orarie": PARAMETRI["crea_etichette_ore"],
+        "curve_calendariali": PARAMETRI["crea_etichette_curve"],
     },
     "stile": {
-        "quota_linee": PARAMETRI["quota_linee"],
+        "quota_z_geometrie": PARAMETRI["quota_z_geometrie"],
         "spessore_linee": PARAMETRI["spessore_linee"],
         "spessore_riferimento_gnomone": PARAMETRI[
             "spessore_riferimento_gnomone"
         ],
         "spessore_linee_orarie": PARAMETRI["spessore_linee_orarie"],
         "linee_orarie_tratteggiate": PARAMETRI["linee_orarie_tratteggiate"],
-        "linee_orarie_tra_solstizi": PARAMETRI["linee_orarie_tra_solstizi"],
+        "limita_linee_orarie_ai_solstizi": PARAMETRI["limita_linee_orarie_ai_solstizi"],
         "tratto_linee_orarie": PARAMETRI["tratto_linee_orarie"],
         "spazio_linee_orarie": PARAMETRI["spazio_linee_orarie"],
         "spessore_analemma": PARAMETRI["spessore_analemma"],
         "margine_etichette": PARAMETRI["margine_etichette"],
         "dimensione_testo": PARAMETRI["dimensione_testo"],
         "dimensione_titolo": PARAMETRI["dimensione_titolo"],
-        "diagnostica": PARAMETRI["modalita_diagnostica"],
-        "colori": {
-            "piastra": PARAMETRI["colore_piastra"],
-            "ore": PARAMETRI["colore_ore"],
-            "mezzogiorno": PARAMETRI["colore_mezzogiorno"],
-            "curve": PARAMETRI["colore_mesi"],
-            "analemma": PARAMETRI["colore_analemma"],
-            "analemma_mezzore": PARAMETRI["colore_analemma_mezzore"],
-            "analemma_5_minuti": PARAMETRI["colore_analemma_5_minuti"],
-            "gnomone": PARAMETRI["colore_gnomone"],
-        },
+    },
+    "diagnostica": {
+        "abilitata": PARAMETRI["modalita_diagnostica"],
+    },
+    "colori": {
+        "piastra": PARAMETRI["colore_piastra"],
+        "linee_orarie": PARAMETRI["colore_linee_orarie"],
+        "mezzogiorno": PARAMETRI["colore_mezzogiorno"],
+        "curve_calendariali": PARAMETRI["colore_curve_calendariali"],
+        "analemma": PARAMETRI["colore_analemma"],
+        "analemma_mezzore": PARAMETRI["colore_analemma_mezzore"],
+        "analemma_5_minuti": PARAMETRI["colore_analemma_5_minuti"],
+        "gnomone": PARAMETRI["colore_gnomone"],
     },
 }
 
@@ -385,9 +400,14 @@ def _unisci_configurazione(base, modifiche):
 
     for nome, valore in modifiche.items():
 
+        if nome not in risultato:
+            raise ValueError(
+                "Chiave di configurazione non riconosciuta: "
+                + nome
+            )
+
         if (
-            nome in risultato
-            and isinstance(risultato[nome], dict)
+            isinstance(risultato[nome], dict)
             and isinstance(valore, dict)
         ):
             risultato[nome] = _unisci_configurazione(
@@ -405,82 +425,92 @@ def _appiattisci_configurazione(configurazione):
     luogo = configurazione["luogo"]
     quadrante = configurazione["quadrante"]
     gnomone = configurazione["gnomone"]
-    posizione = gnomone["posizione"]
-    curve = configurazione["curve"]
-    punti = configurazione["punti"]
+    posizione_punta = gnomone["posizione_punta"]
+    curve = configurazione["curve_calendariali"]
+    punti = configurazione["punti_data"]
     analemma = configurazione["analemma"]
     tempo = configurazione["tempo"]
     output = configurazione["output"]
+    pdf = configurazione["pdf"]
     etichette = configurazione["etichette"]
     stile = configurazione["stile"]
-    colori = stile["colori"]
+    diagnostica = configurazione["diagnostica"]
+    colori = configurazione["colori"]
 
-    date_curve = [
+    definizioni_curve_calendariali = [
         (
             voce["etichetta"],
             voce["mese"],
             voce["giorno"],
             voce["declinazione"],
         )
-        for voce in curve["date"]
+        for voce in curve["definizioni"]
     ]
 
     return {
         "latitudine": luogo["latitudine"],
         "longitudine": luogo["longitudine"],
-        "anno": luogo["anno"],
-        "orientamento": quadrante["orientamento"],
+        "anno": tempo["anno"],
+        "orientamento_quadrante": quadrante["orientamento_quadrante"],
         "larghezza": quadrante["larghezza"],
         "altezza": quadrante["altezza"],
-        "spessore": quadrante["spessore"],
-        "gnomone_posizione_orizzontale": posizione["x"],
-        "gnomone_posizione_verticale": posizione["verticale"],
+        "spessore_piastra": quadrante["spessore_piastra"],
+        "posizione_x_punta_gnomone": posizione_punta["posizione_x"],
+        "posizione_y_punta_gnomone": posizione_punta["posizione_y"],
         "lunghezza_gnomone": gnomone["lunghezza"],
         "raggio_gnomone": gnomone["raggio"],
-        "raggio_riferimento_gnomone": gnomone["raggio_riferimento"],
-        "stacco_gnomone": gnomone["stacco"],
-        "date_curve": date_curve,
+        "raggio_punti_riferimento_gnomone": gnomone[
+            "raggio_punti_riferimento"
+        ],
+        "distanza_nodus_parete": gnomone["distanza_nodus_parete"],
+        "definizioni_curve_calendariali": definizioni_curve_calendariali,
         "campioni_curve": curve["campioni"],
-        "estendi_curve_calendariali": curve["estese"],
-        "date_punti": punti["date"],
-        "diametro_punti": punti["diametro"],
+        "disegna_curve_oltre_illuminazione": curve[
+            "oltre_illuminazione"
+        ],
+        "istanti_da_rappresentare": punti["istanti"],
+        "diametro_punti_data": punti["diametro"],
         "crea_analemma": analemma["abilitato"],
-        "analemma_tutte_ore_luce": analemma["tutte_le_ore_illuminate"],
-        "estendi_analemma": analemma["esteso"],
+        "analemma_per_ogni_ora_illuminata": analemma[
+            "per_ogni_ora_illuminata"
+        ],
+        "disegna_analemma_oltre_illuminazione": analemma[
+            "oltre_illuminazione"
+        ],
         "ora_analemma": analemma["ora"],
         "passo_analemma_minuti": analemma["passo_minuti"],
         "periodo_analemma": analemma["periodo"],
-        "riferimento_temporale": analemma["riferimento_temporale"],
-        "meridiano_fuso": tempo["meridiano_fuso"],
+        "riferimento_orario": tempo["riferimento_orario"],
+        "meridiano_centrale_fuso": tempo["meridiano_centrale_fuso"],
         "crea_linee_orarie": output["linee_orarie"],
         "crea_piastra": output["piastra"],
         "crea_gnomone": output["gnomone"],
         "crea_riferimento_gnomone": output["riferimento_gnomone"],
-        "esporta_pdf_1_1": output["esporta_pdf_1_1"],
-        "percorso_pdf": output["percorso_pdf"],
-        "margine_pdf": output["margine_pdf"],
+        "esporta_pdf_scala_1_1": pdf["esporta_scala_1_1"],
+        "percorso_pdf": pdf["percorso"],
+        "margine_pdf": pdf["margine"],
         "crea_etichette_descrittive": etichette["descrittive"],
-        "crea_etichette_ore": etichette["ore"],
-        "crea_etichette_curve": etichette["curve"],
-        "quota_linee": stile["quota_linee"],
+        "crea_etichette_ore": etichette["linee_orarie"],
+        "crea_etichette_curve": etichette["curve_calendariali"],
+        "quota_z_geometrie": stile["quota_z_geometrie"],
         "spessore_linee": stile["spessore_linee"],
         "spessore_riferimento_gnomone": stile[
             "spessore_riferimento_gnomone"
         ],
         "spessore_linee_orarie": stile["spessore_linee_orarie"],
         "linee_orarie_tratteggiate": stile["linee_orarie_tratteggiate"],
-        "linee_orarie_tra_solstizi": stile["linee_orarie_tra_solstizi"],
+        "limita_linee_orarie_ai_solstizi": stile["limita_linee_orarie_ai_solstizi"],
         "tratto_linee_orarie": stile["tratto_linee_orarie"],
         "spazio_linee_orarie": stile["spazio_linee_orarie"],
         "spessore_analemma": stile["spessore_analemma"],
         "margine_etichette": stile["margine_etichette"],
         "dimensione_testo": stile["dimensione_testo"],
         "dimensione_titolo": stile["dimensione_titolo"],
-        "modalita_diagnostica": stile["diagnostica"],
+        "modalita_diagnostica": diagnostica["abilitata"],
         "colore_piastra": colori["piastra"],
-        "colore_ore": colori["ore"],
+        "colore_linee_orarie": colori["linee_orarie"],
         "colore_mezzogiorno": colori["mezzogiorno"],
-        "colore_mesi": colori["curve"],
+        "colore_curve_calendariali": colori["curve_calendariali"],
         "colore_analemma": colori["analemma"],
         "colore_analemma_mezzore": colori["analemma_mezzore"],
         "colore_analemma_5_minuti": colori["analemma_5_minuti"],
@@ -514,7 +544,18 @@ def get_parametri(**modifiche):
             PROFILI[nome_profilo]
         )
 
-    if any(nome in PARAMETRI for nome in modifiche):
+    nomi_piatti = {
+        nome for nome in modifiche
+        if nome in PARAMETRI
+    }
+    nomi_annidati = set(modifiche) - nomi_piatti
+
+    if nomi_piatti and nomi_annidati:
+        raise ValueError(
+            "Non combinare parametri piatti e configurazione annidata"
+        )
+
+    if nomi_piatti:
         if nome_profilo is None:
             p = PARAMETRI.copy()
         else:
@@ -530,10 +571,10 @@ def get_parametri(**modifiche):
         p = _appiattisci_configurazione(configurazione)
 
     # Linee orarie e analemma condividono lo stesso riferimento.
-    p["riferimento_analemma"] = p["riferimento_temporale"]
-    p["riferimento_linee_orarie"] = p["riferimento_temporale"]
+    p["riferimento_analemma"] = p["riferimento_orario"]
+    p["riferimento_linee_orarie"] = p["riferimento_orario"]
 
-    p["orientamento"] = p["orientamento"].upper()
+    p["orientamento_quadrante"] = p["orientamento_quadrante"].upper()
 
     orientamenti = (
         "SUD",
@@ -542,7 +583,7 @@ def get_parametri(**modifiche):
         "ORIZZONTALE"
     )
 
-    if p["orientamento"] not in orientamenti:
+    if p["orientamento_quadrante"] not in orientamenti:
 
         raise ValueError(
             "Orientamento ammesso: SUD, EST, OVEST, ORIZZONTALE"
@@ -561,15 +602,15 @@ def get_parametri(**modifiche):
     if p["larghezza"] <= 0 or p["altezza"] <= 0:
         raise ValueError("Dimensioni quadrante non valide")
 
-    if p["spessore"] <= 0:
+    if p["spessore_piastra"] <= 0:
         raise ValueError("Spessore piastra non valido")
 
     # Posizione attacco
 
-    if not 0 < p["gnomone_posizione_orizzontale"] < 1:
+    if not 0 < p["posizione_x_punta_gnomone"] < 1:
         raise ValueError("Quota attacco orizzontale non valida")
 
-    if not 0 < p["gnomone_posizione_verticale"] < 1:
+    if not 0 < p["posizione_y_punta_gnomone"] < 1:
         raise ValueError("Quota attacco verticale non valida")
 
     # Gnomone
@@ -580,24 +621,24 @@ def get_parametri(**modifiche):
     if p["raggio_gnomone"] <= 0:
         raise ValueError("Raggio gnomone non valido")
 
-    if p["raggio_riferimento_gnomone"] <= 0:
+    if p["raggio_punti_riferimento_gnomone"] <= 0:
         raise ValueError("Raggio riferimento gnomone non valido")
 
-    if p["stacco_gnomone"] <= 0:
+    if p["distanza_nodus_parete"] <= 0:
         raise ValueError("Stacco gnomone non valido")
 
     if (
-        not isinstance(p["diametro_punti"], (int, float))
-        or p["diametro_punti"] <= 0
+        not isinstance(p["diametro_punti_data"], (int, float))
+        or p["diametro_punti_data"] <= 0
     ):
         raise ValueError("Diametro punti non valido")
 
-    if not isinstance(p["date_punti"], (list, tuple)):
-        raise ValueError("Formato date_punti non valido")
+    if not isinstance(p["istanti_da_rappresentare"], (list, tuple)):
+        raise ValueError("Formato istanti_da_rappresentare non valido")
 
     istanti_verificati = set()
 
-    for voce in p["date_punti"]:
+    for voce in p["istanti_da_rappresentare"]:
 
         if (
             not isinstance(voce, (list, tuple))
@@ -605,7 +646,7 @@ def get_parametri(**modifiche):
             or any(not isinstance(valore, int) for valore in voce)
         ):
             raise ValueError(
-                "Formato date_punti non valido: "
+                "Formato istanti_da_rappresentare non valido: "
                 "(mese, giorno, ora, minuto)"
             )
 
@@ -642,9 +683,13 @@ def get_parametri(**modifiche):
 
     if p["ora_analemma"] is None:
 
-        p["ora_analemma"] = orari_analemma[p["orientamento"]]
+        p["ora_analemma"] = orari_analemma[p["orientamento_quadrante"]]
 
-    if not isinstance(p["ora_analemma"], (int, float)):
+    if (
+        isinstance(p["ora_analemma"], bool)
+        or not isinstance(p["ora_analemma"], (int, float))
+        or not 0 <= p["ora_analemma"] < 24
+    ):
         raise ValueError("Ora analemma non valida")
 
     # Campionamento
@@ -658,7 +703,7 @@ def get_parametri(**modifiche):
     if not isinstance(p["anno"], int) or not 1 <= p["anno"] <= 9999:
         raise ValueError("Anno non valido")
 
-    if not isinstance(p["estendi_curve_calendariali"], bool):
+    if not isinstance(p["disegna_curve_oltre_illuminazione"], bool):
         raise ValueError("Estensione curve non valida")
 
     if not isinstance(p["crea_analemma"], bool):
@@ -667,11 +712,11 @@ def get_parametri(**modifiche):
     if not isinstance(p["crea_linee_orarie"], bool):
         raise ValueError("Parametro crea_linee_orarie non valido")
 
-    if not isinstance(p["analemma_tutte_ore_luce"], bool):
-        raise ValueError("Parametro analemma_tutte_ore_luce non valido")
+    if not isinstance(p["analemma_per_ogni_ora_illuminata"], bool):
+        raise ValueError("Parametro analemma_per_ogni_ora_illuminata non valido")
 
-    if not isinstance(p["estendi_analemma"], bool):
-        raise ValueError("Parametro estendi_analemma non valido")
+    if not isinstance(p["disegna_analemma_oltre_illuminazione"], bool):
+        raise ValueError("Parametro disegna_analemma_oltre_illuminazione non valido")
 
     if p["periodo_analemma"] not in (
         "anno_intero",
@@ -698,8 +743,8 @@ def get_parametri(**modifiche):
             "Parametro crea_riferimento_gnomone non valido"
         )
 
-    if not isinstance(p["esporta_pdf_1_1"], bool):
-        raise ValueError("Parametro esporta_pdf_1_1 non valido")
+    if not isinstance(p["esporta_pdf_scala_1_1"], bool):
+        raise ValueError("Parametro esporta_pdf_scala_1_1 non valido")
 
     if (
         not isinstance(p["percorso_pdf"], str)
@@ -736,8 +781,10 @@ def get_parametri(**modifiche):
         ):
             raise ValueError("Dimensione testo non valida: " + nome)
 
-    if not isinstance(p["linee_orarie_tra_solstizi"], bool):
-        raise ValueError("linee_orarie_tra_solstizi deve essere True o False")
+    if not isinstance(p["limita_linee_orarie_ai_solstizi"], bool):
+        raise ValueError(
+            "limita_linee_orarie_ai_solstizi deve essere True o False"
+        )
 
     for nome in ("tratto_linee_orarie", "spazio_linee_orarie"):
 
@@ -761,19 +808,19 @@ def get_parametri(**modifiche):
             raise ValueError("Spessore non valido: " + nome)
 
     if (
-        not isinstance(p["meridiano_fuso"], (int, float))
-        or not -180 <= p["meridiano_fuso"] <= 180
+        not isinstance(p["meridiano_centrale_fuso"], (int, float))
+        or not -180 <= p["meridiano_centrale_fuso"] <= 180
     ):
         raise ValueError("Meridiano di riferimento non valido")
 
     # Verifica date
 
-    if not p["date_curve"]:
+    if not p["definizioni_curve_calendariali"]:
         raise ValueError("Specificare almeno una curva calendariale")
 
     date_verificate = set()
 
-    for voce in p["date_curve"]:
+    for voce in p["definizioni_curve_calendariali"]:
 
         if len(voce) == 3:
             etichetta, mese, giorno = voce
@@ -788,7 +835,7 @@ def get_parametri(**modifiche):
             ) = voce
 
         else:
-            raise ValueError("Formato date_curve non valido")
+            raise ValueError("Formato definizioni_curve_calendariali non valido")
 
         if not isinstance(etichetta, str) or not etichetta.strip():
             raise ValueError("Etichetta curva non valida")
@@ -817,19 +864,19 @@ def get_parametri(**modifiche):
 
     # Equazione del tempo
 
-    if p["riferimento_temporale"] not in (
+    if p["riferimento_orario"] not in (
         "solare_medio_locale",
         "CET",
         "CEST"
     ):
 
-        raise ValueError("Riferimento temporale non valido")
+        raise ValueError("Riferimento orario non valido")
 
     colori = (
         "colore_piastra",
-        "colore_ore",
+        "colore_linee_orarie",
         "colore_mezzogiorno",
-        "colore_mesi",
+        "colore_curve_calendariali",
         "colore_analemma",
         "colore_analemma_mezzore",
         "colore_analemma_5_minuti",

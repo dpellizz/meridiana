@@ -462,12 +462,12 @@ def crea_piastra(doc, gruppo, p):
 
         p["larghezza"],
         p["altezza"],
-        p["spessore"],
+        p["spessore_piastra"],
 
         App.Vector(
             0,
             0,
-            -p["spessore"]
+            -p["spessore_piastra"]
         )
 
     )
@@ -494,9 +494,9 @@ def crea_piastra(doc, gruppo, p):
 
 def coordinate_proiezione_punta(p):
 
-    x = p["larghezza"] * p["gnomone_posizione_orizzontale"]
+    x = p["larghezza"] * p["posizione_x_punta_gnomone"]
 
-    y = p["altezza"] * p["gnomone_posizione_verticale"]
+    y = p["altezza"] * p["posizione_y_punta_gnomone"]
 
     return x, y
 
@@ -505,7 +505,7 @@ def coordinate_attacco(p):
 
     x, y = coordinate_proiezione_punta(p)
     phi = math.radians(p["latitudine"])
-    orientamento = p["orientamento"]
+    orientamento = p["orientamento_quadrante"]
 
     if orientamento == "SUD":
         y += p["lunghezza_gnomone"] * math.sin(phi)
@@ -526,9 +526,9 @@ def punti_attacco_gnomone(p, x0, y0):
     phi = math.radians(p["latitudine"])
     lunghezza = p["lunghezza_gnomone"]
 
-    if p["orientamento"] in ("EST", "OVEST"):
+    if p["orientamento_quadrante"] in ("EST", "OVEST"):
 
-        segno = 1.0 if p["orientamento"] == "EST" else -1.0
+        segno = 1.0 if p["orientamento_quadrante"] == "EST" else -1.0
         dx = segno * math.cos(phi)
         dy = math.sin(phi)
 
@@ -726,7 +726,7 @@ def crea_linee_orarie_sud(
 
     phi = math.radians(p["latitudine"])
 
-    z = p["quota_linee"]
+    z = p["quota_z_geometrie"]
 
     for ora in ore_illuminate(p):
 
@@ -760,7 +760,7 @@ def crea_linee_orarie_sud(
         colore = (
             p["colore_mezzogiorno"]
             if ora == 12
-            else p["colore_ore"]
+            else p["colore_linee_orarie"]
         )
 
         spessore = (
@@ -772,7 +772,7 @@ def crea_linee_orarie_sud(
         inizio = (x0, y0)
         fine = (x1, y1)
 
-        if p["linee_orarie_tra_solstizi"]:
+        if p["limita_linee_orarie_ai_solstizi"]:
 
             segmento = segmento_tra_solstizi(p, H, x0, y0)
 
@@ -852,7 +852,7 @@ def crea_linee_orarie_est_ovest(
     disegna_linee=True
 ):
 
-    z = p["quota_linee"]
+    z = p["quota_z_geometrie"]
 
     anno = p["anno"]
 
@@ -934,7 +934,7 @@ def crea_linee_orarie_est_ovest(
                         z
                     ),
                     p["colore_mezzogiorno"]
-                    if ora == 12 else p["colore_ore"],
+                    if ora == 12 else p["colore_linee_orarie"],
                     p["spessore_linee_orarie"],
                     tratteggio_linee_orarie(p)
                 )
@@ -983,7 +983,7 @@ def crea_linee_orarie_orizzontale(
     disegna_linee=True
 ):
 
-    z = p["quota_linee"]
+    z = p["quota_z_geometrie"]
 
     for ora in ore_illuminate(p):
 
@@ -1029,7 +1029,7 @@ def crea_linee_orarie_orizzontale(
         colore = (
             p["colore_mezzogiorno"]
             if ora == 12
-            else p["colore_ore"]
+            else p["colore_linee_orarie"]
         )
 
         spessore = (
@@ -1041,7 +1041,7 @@ def crea_linee_orarie_orizzontale(
         inizio = (x0, y0)
         fine = (x1, y1)
 
-        if p["linee_orarie_tra_solstizi"]:
+        if p["limita_linee_orarie_ai_solstizi"]:
 
             segmento = segmento_tra_solstizi(p, H, x0, y0)
 
@@ -1118,7 +1118,7 @@ def crea_linee_orarie(
     disegna_linee=True
 ):
 
-    orientamento = p["orientamento"]
+    orientamento = p["orientamento_quadrante"]
 
     if orientamento == "SUD":
 
@@ -1166,11 +1166,11 @@ def crea_curve_calendariali(
     y0
 ):
 
-    z = p["quota_linee"]
+    z = p["quota_z_geometrie"]
 
     numero = p["campioni_curve"]
 
-    colore = p["colore_mesi"]
+    colore = p["colore_curve_calendariali"]
 
     spessore = max(
         1.0,
@@ -1180,7 +1180,7 @@ def crea_curve_calendariali(
     # Le curve calendariali vengono estese sull'intero
     # intervallo geometrico della giornata. I punti fuori
     # dal quadrante vengono poi eliminati.
-    if p["orientamento"] in (
+    if p["orientamento_quadrante"] in (
         "SUD",
         "EST",
         "OVEST",
@@ -1189,9 +1189,9 @@ def crea_curve_calendariali(
 
         H_inizio = math.radians(-89.9)
         H_fine = math.radians(89.9)
-        estesa = p["estendi_curve_calendariali"]
+        estesa = p["disegna_curve_oltre_illuminazione"]
 
-    for indice, voce in enumerate(p["date_curve"]):
+    for indice, voce in enumerate(p["definizioni_curve_calendariali"]):
 
         if len(voce) == 3:
             etichetta, mese, giorno_mese = voce
@@ -1362,7 +1362,7 @@ def giorni_analemma(p):
 
 def ore_analemma(p):
 
-    if not p["analemma_tutte_ore_luce"]:
+    if not p["analemma_per_ogni_ora_illuminata"]:
         return [p["ora_analemma"]]
 
     passo = p["passo_analemma_minuti"]
@@ -1416,7 +1416,7 @@ def crea_analemma(
 
     anno = p["anno"]
 
-    z = p["quota_linee"]
+    z = p["quota_z_geometrie"]
 
     orari = ore_analemma(p)
 
@@ -1443,7 +1443,7 @@ def crea_analemma(
                 p,
                 delta,
                 H,
-                controlla_illuminazione=not p["estendi_analemma"]
+                controlla_illuminazione=not p["disegna_analemma_oltre_illuminazione"]
             )
 
             if ombra is None:
@@ -1490,7 +1490,7 @@ def crea_analemma(
 
 def crea_punti_orari(doc, gruppo, p, x0, y0):
 
-    for indice, voce in enumerate(p["date_punti"], start=1):
+    for indice, voce in enumerate(p["istanti_da_rappresentare"], start=1):
 
         mese, giorno_mese, ora, minuto = voce
 
@@ -1527,13 +1527,13 @@ def crea_punti_orari(doc, gruppo, p, x0, y0):
             continue
 
         nero = (0.0, 0.0, 0.0)
-        centro = App.Vector(x, y, p["quota_linee"])
+        centro = App.Vector(x, y, p["quota_z_geometrie"])
         normale = App.Vector(0, 0, 1)
 
         punto = Part.Face(
             Part.Wire(
                 Part.makeCircle(
-                    p["diametro_punti"] / 2.0,
+                    p["diametro_punti_data"] / 2.0,
                     centro,
                     normale
                 )
@@ -1558,14 +1558,14 @@ def crea_punti_orari(doc, gruppo, p, x0, y0):
 
 def crea_informazioni_gnomone(doc, gruppo, p):
 
-    if p["orientamento"] not in ("SUD", "ORIZZONTALE"):
+    if p["orientamento_quadrante"] not in ("SUD", "ORIZZONTALE"):
         return
 
     lunghezza = p["lunghezza_gnomone"]
     latitudine = abs(p["latitudine"])
     phi = math.radians(latitudine)
 
-    if p["orientamento"] == "SUD":
+    if p["orientamento_quadrante"] == "SUD":
         cateto_orizzontale = lunghezza * math.sin(phi)
         cateto_verticale = lunghezza * math.cos(phi)
         angolo = latitudine
@@ -1601,7 +1601,7 @@ def crea_informazioni_gnomone(doc, gruppo, p):
             riga,
             25.0,
             y,
-            p["quota_linee"],
+            p["quota_z_geometrie"],
             dimensione,
             p
         )
@@ -1620,7 +1620,7 @@ def crea_gnomone(doc, gruppo, p, x0, y0):
 
     raggio = p["raggio_gnomone"]
 
-    orientamento = p["orientamento"]
+    orientamento = p["orientamento_quadrante"]
 
     # --------------------------------------------------------
     # SUD
@@ -1727,7 +1727,7 @@ def crea_gnomone(doc, gruppo, p, x0, y0):
 
         )
 
-        distanza = p["stacco_gnomone"]
+        distanza = p["distanza_nodus_parete"]
 
         centro = App.Vector(
             x0,
@@ -1815,11 +1815,11 @@ def crea_gnomone(doc, gruppo, p, x0, y0):
 
 def crea_riferimento_gnomone(doc, gruppo, p, x0, y0):
 
-    z = p["quota_linee"] + 0.05
+    z = p["quota_z_geometrie"] + 0.05
     proiezione = coordinate_proiezione_punta(p)
     punti_base = punti_attacco_gnomone(p, x0, y0)
     colore = (0.0, 0.0, 0.0)
-    raggio = p["raggio_riferimento_gnomone"]
+    raggio = p["raggio_punti_riferimento_gnomone"]
     proiezione_interna = punto_nel_quadrante(
         proiezione[0],
         proiezione[1],
@@ -1952,7 +1952,7 @@ def crea(**modifiche):
     )
 
     if (
-        p["orientamento"] == "ORIZZONTALE"
+        p["orientamento_quadrante"] == "ORIZZONTALE"
         and abs(p["latitudine"]) < 0.0001
     ):
 
@@ -1963,7 +1963,7 @@ def crea(**modifiche):
     # Nuovo documento
 
     doc = App.newDocument(
-        "Meridiana_" + p["orientamento"]
+        "Meridiana_" + p["orientamento_quadrante"]
     )
 
     root = doc.addObject(
@@ -1971,7 +1971,7 @@ def crea(**modifiche):
         "Meridiana"
     )
 
-    root.Label = "MERIDIANA - " + p["orientamento"]
+    root.Label = "MERIDIANA - " + p["orientamento_quadrante"]
 
     # Gruppi
 
@@ -2108,7 +2108,7 @@ def crea(**modifiche):
             25,
             p["altezza"] - 40,
 
-            p["quota_linee"],
+            p["quota_z_geometrie"],
             p["dimensione_titolo"],
             p
 
@@ -2128,7 +2128,7 @@ def crea(**modifiche):
             25,
             p["altezza"] - 70,
 
-            p["quota_linee"],
+            p["quota_z_geometrie"],
             p["dimensione_testo"],
             p
 
@@ -2139,12 +2139,12 @@ def crea(**modifiche):
             doc,
             g_piastra,
 
-            "ORIENTAMENTO " + p["orientamento"],
+            "ORIENTAMENTO " + p["orientamento_quadrante"],
 
             25,
             p["altezza"] - 95,
 
-            p["quota_linee"],
+            p["quota_z_geometrie"],
             p["dimensione_testo"],
             p
 
@@ -2160,7 +2160,7 @@ def crea(**modifiche):
             25,
             25,
 
-            p["quota_linee"],
+            p["quota_z_geometrie"],
             p["dimensione_testo"],
             p
 
@@ -2176,7 +2176,7 @@ def crea(**modifiche):
 
     doc.recompute()
 
-    if p["esporta_pdf_1_1"]:
+    if p["esporta_pdf_scala_1_1"]:
 
         esporta_pdf_1_1(doc, p)
 
@@ -2186,7 +2186,7 @@ def crea(**modifiche):
 
         view = Gui.activeDocument().activeView()
 
-        if p["orientamento"] == "ORIZZONTALE":
+        if p["orientamento_quadrante"] == "ORIZZONTALE":
 
             view.viewTop()
 
@@ -2226,7 +2226,7 @@ def crea(**modifiche):
     print("MERIDIANA GENERATA")
     print("======================================")
 
-    print("Orientamento:", p["orientamento"])
+    print("Orientamento:", p["orientamento_quadrante"])
 
     print("Latitudine:", p["latitudine"])
 
@@ -2261,18 +2261,18 @@ def crea(**modifiche):
         print("Ore illuminate:", ore_illuminate(p))
         print(
             "Curve calendariali estese:",
-            p["estendi_curve_calendariali"]
+            p["disegna_curve_oltre_illuminazione"]
         )
         print(
             "Analemmi estesi:",
-            p["estendi_analemma"]
+            p["disegna_analemma_oltre_illuminazione"]
         )
         print(
             "Riferimento linee orarie:",
             p["riferimento_linee_orarie"]
         )
 
-    if p["orientamento"] == "SUD":
+    if p["orientamento_quadrante"] == "SUD":
 
         print(
             "Sporgenza gnomone:",
@@ -2292,7 +2292,7 @@ def crea(**modifiche):
             "mm"
         )
 
-    elif p["orientamento"] == "ORIZZONTALE":
+    elif p["orientamento_quadrante"] == "ORIZZONTALE":
 
         print(
             "Proiezione nord gnomone:",
@@ -2316,7 +2316,7 @@ def crea(**modifiche):
 
         print(
             "Stacco nodus:",
-            p["stacco_gnomone"],
+            p["distanza_nodus_parete"],
             "mm"
         )
 
