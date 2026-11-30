@@ -73,7 +73,8 @@ si imposta con:
 
 "spessore_riferimento_gnomone": 1.0,
 
-Le quote "x_attacco" e "quota_attacco" sono frazioni delle
+Le quote "gnomone_posizione_orizzontale" e
+"gnomone_posizione_verticale" sono frazioni delle
 dimensioni del quadrante e determinano la posizione della
 proiezione della punta dello gnomone. Il riferimento verticale
 comune e' il bordo inferiore: 0 indica il bordo inferiore e 1
@@ -202,6 +203,7 @@ Sono disponibili anche questi parametri:
 "crea_linee_orarie": True
 "crea_analemma": True
 "analemma_tutte_ore_luce": True
+"estendi_analemma": False
 "ora_analemma": 12
 "passo_analemma_minuti": 60
 "periodo_analemma": "anno_intero"
@@ -267,6 +269,12 @@ Con "crea_analemma": False è possibile disattivare la
 generazione dell'analemma. "ora_analemma" viene usato
 quando "analemma_tutte_ore_luce" è disattivo.
 
+Con "estendi_analemma": True viene disegnato l'intero
+analemma geometrico, compresi i tratti in cui il Sole non
+illumina la superficie. I punti fuori dal quadrante restano
+esclusi e gli altri parametri dell'analemma, come periodo,
+ora e passo, continuano ad essere applicati.
+
 Con "crea_linee_orarie": False vengono nascoste le linee
 orarie, ma le etichette delle ore restano disponibili se
 "crea_etichette_ore" è True. Le curve
@@ -317,7 +325,8 @@ data, l'ora indicata e l'equazione del tempo. Gli istanti
 che non illuminano il quadrante o ricadono fuori dalla
 piastra non vengono disegnati.
 
-"x_attacco" e "quota_attacco" sono quote relative comprese
+"gnomone_posizione_orizzontale" e
+"gnomone_posizione_verticale" sono quote relative comprese
 tra 0 e 1 e individuano la proiezione della punta dello
 gnomone sul quadrante. Il punto di attacco reale viene calcolato
 automaticamente in base all'orientamento, alla latitudine e alla

@@ -52,11 +52,11 @@ PARAMETRI = {
     # Quota verticale della proiezione della punta.
     # E' una frazione dell'altezza: 0 = bordo inferiore,
     # 1 = bordo superiore.
-    "quota_attacco": 0.0,
+    "gnomone_posizione_verticale": 0.0,
 
     # Posizione orizzontale della proiezione della punta come frazione
     # della larghezza: 0 = bordo sinistro, 1 = destro.
-    "x_attacco": 0.0,
+    "gnomone_posizione_orizzontale": 0.0,
 
     # --------------------------------------------------------
     # GNOMONE (mm)
@@ -140,6 +140,11 @@ PARAMETRI = {
     # in cui la superficie e' illuminata almeno un giorno
     # dell'anno. Se False, usa solo ora_analemma.
     "analemma_tutte_ore_luce": True,
+
+    # Se True, disegna l'intero analemma geometrico, anche nei
+    # tratti in cui il Sole non illumina la superficie.
+    # I tratti fuori dalla piastra vengono comunque esclusi.
+    "estendi_analemma": False,
 
     # Ora dell'analemma singolo, in ore decimali.
     # None seleziona automaticamente:
@@ -297,8 +302,8 @@ CONFIGURAZIONE = {
         "raggio_riferimento": PARAMETRI["raggio_riferimento_gnomone"],
         "stacco": PARAMETRI["stacco_gnomone"],
         "posizione": {
-            "x": PARAMETRI["x_attacco"],
-            "verticale": PARAMETRI["quota_attacco"],
+            "x": PARAMETRI["gnomone_posizione_orizzontale"],
+            "verticale": PARAMETRI["gnomone_posizione_verticale"],
         },
     },
     "curve": {
@@ -322,6 +327,7 @@ CONFIGURAZIONE = {
     "analemma": {
         "abilitato": PARAMETRI["crea_analemma"],
         "tutte_le_ore_illuminate": PARAMETRI["analemma_tutte_ore_luce"],
+        "esteso": PARAMETRI["estendi_analemma"],
         "ora": None,
         "passo_minuti": PARAMETRI["passo_analemma_minuti"],
         "periodo": PARAMETRI["periodo_analemma"],
@@ -427,8 +433,8 @@ def _appiattisci_configurazione(configurazione):
         "larghezza": quadrante["larghezza"],
         "altezza": quadrante["altezza"],
         "spessore": quadrante["spessore"],
-        "x_attacco": posizione["x"],
-        "quota_attacco": posizione["verticale"],
+        "gnomone_posizione_orizzontale": posizione["x"],
+        "gnomone_posizione_verticale": posizione["verticale"],
         "lunghezza_gnomone": gnomone["lunghezza"],
         "raggio_gnomone": gnomone["raggio"],
         "raggio_riferimento_gnomone": gnomone["raggio_riferimento"],
@@ -440,6 +446,7 @@ def _appiattisci_configurazione(configurazione):
         "diametro_punti": punti["diametro"],
         "crea_analemma": analemma["abilitato"],
         "analemma_tutte_ore_luce": analemma["tutte_le_ore_illuminate"],
+        "estendi_analemma": analemma["esteso"],
         "ora_analemma": analemma["ora"],
         "passo_analemma_minuti": analemma["passo_minuti"],
         "periodo_analemma": analemma["periodo"],
@@ -559,10 +566,10 @@ def get_parametri(**modifiche):
 
     # Posizione attacco
 
-    if not 0 < p["x_attacco"] < 1:
+    if not 0 < p["gnomone_posizione_orizzontale"] < 1:
         raise ValueError("Quota attacco orizzontale non valida")
 
-    if not 0 < p["quota_attacco"] < 1:
+    if not 0 < p["gnomone_posizione_verticale"] < 1:
         raise ValueError("Quota attacco verticale non valida")
 
     # Gnomone
@@ -662,6 +669,9 @@ def get_parametri(**modifiche):
 
     if not isinstance(p["analemma_tutte_ore_luce"], bool):
         raise ValueError("Parametro analemma_tutte_ore_luce non valido")
+
+    if not isinstance(p["estendi_analemma"], bool):
+        raise ValueError("Parametro estendi_analemma non valido")
 
     if p["periodo_analemma"] not in (
         "anno_intero",
