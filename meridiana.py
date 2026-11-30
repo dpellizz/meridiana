@@ -494,9 +494,9 @@ def crea_piastra(doc, gruppo, p):
 
 def coordinate_proiezione_punta(p):
 
-    x = p["larghezza"] * p["x_attacco"]
+    x = p["larghezza"] * p["gnomone_posizione_orizzontale"]
 
-    y = p["altezza"] * p["quota_attacco"]
+    y = p["altezza"] * p["gnomone_posizione_verticale"]
 
     return x, y
 
@@ -1442,7 +1442,8 @@ def crea_analemma(
             ombra = punto_ombra(
                 p,
                 delta,
-                H
+                H,
+                controlla_illuminazione=not p["estendi_analemma"]
             )
 
             if ombra is None:
@@ -2261,6 +2262,10 @@ def crea(**modifiche):
         print(
             "Curve calendariali estese:",
             p["estendi_curve_calendariali"]
+        )
+        print(
+            "Analemmi estesi:",
+            p["estendi_analemma"]
         )
         print(
             "Riferimento linee orarie:",
