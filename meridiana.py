@@ -27,6 +27,7 @@ from geometria import (
     punto_nel_quadrante,
     segmento_nel_quadrante,
     crea_linea,
+    tratteggio_linee_orarie,
     crea_curva,
     crea_segmenti_curva,
     crea_testo as crea_testo_base
@@ -570,6 +571,68 @@ def ore_illuminate(p):
 # LINEE ORARIE - PARETE SUD
 # ============================================================
 
+def segmento_tra_solstizi(p, H, x0, y0):
+    """Tratto della linea oraria compreso tra le ombre dei due solstizi.
+
+    Restituisce il segmento ritagliato sul quadrante oppure None.
+    """
+
+    anno = p["anno"]
+
+    giorno_inverno = datetime.date(
+        anno, 12, 21
+    ).timetuple().tm_yday
+
+    giorno_estate = datetime.date(
+        anno, 6, 21
+    ).timetuple().tm_yday
+
+    delta_inverno = declinazione_solare(giorno_inverno, anno)
+    delta_estate = declinazione_solare(giorno_estate, anno)
+
+    # Se il Sole non illumina la parete a uno dei solstizi,
+    # il tratto e' limitato alle declinazioni illuminate.
+    campioni = 41
+    punti = []
+
+    for i in range(campioni):
+
+        delta = (
+            delta_inverno
+            + (delta_estate - delta_inverno) * i / (campioni - 1)
+        )
+
+        ombra = punto_ombra(p, delta, H)
+
+        if ombra is not None:
+            punti.append((x0 + ombra[0], y0 + ombra[1]))
+
+    if len(punti) < 2:
+        return None
+
+    # I punti sono allineati sulla linea oraria
+    punti.sort()
+
+    segmento = segmento_nel_quadrante(
+        punti[0][0],
+        punti[0][1],
+        punti[-1][0],
+        punti[-1][1],
+        p
+    )
+
+    if segmento is None:
+        return None
+
+    # L'estremo piu' vicino al piede dello gnomone viene per primo,
+    # cosi' etichette e direzione restano coerenti con la linea intera.
+    a, b = segmento
+    if math.hypot(b[0] - x0, b[1] - y0) < math.hypot(a[0] - x0, a[1] - y0):
+        a, b = b, a
+
+    return a, b
+
+
 def crea_linee_orarie_sud(
     doc,
     gruppo,
@@ -619,10 +682,22 @@ def crea_linee_orarie_sud(
         )
 
         spessore = (
-            p["spessore_linee"] + 0.8
+            p["spessore_linee_orarie"] + 0.8
             if ora == 12
-            else p["spessore_linee"]
+            else p["spessore_linee_orarie"]
         )
+
+        inizio = (x0, y0)
+        fine = (x1, y1)
+
+        if p["linee_orarie_tra_solstizi"]:
+
+            segmento = segmento_tra_solstizi(p, H, x0, y0)
+
+            if segmento is None:
+                continue
+
+            inizio, fine = segmento
 
         if disegna_linee:
 
@@ -633,23 +708,24 @@ def crea_linee_orarie_sud(
 
                 "Ora_%02d" % ora,
 
-                App.Vector(x0, y0, z),
-                App.Vector(x1, y1, z),
+                App.Vector(inizio[0], inizio[1], z),
+                App.Vector(fine[0], fine[1], z),
 
                 colore,
-                spessore
+                spessore,
+                tratteggio_linee_orarie(p)
 
             )
 
         if p["crea_etichette_ore"]:
 
             posizione = 0.90
-            xt = x0 + posizione * (x1 - x0)
+            xt = inizio[0] + posizione * (fine[0] - inizio[0])
 
-            yt = y0 + posizione * (y1 - y0)
+            yt = inizio[1] + posizione * (fine[1] - inizio[1])
 
-            dx = x1 - x0
-            dy = y1 - y0
+            dx = fine[0] - inizio[0]
+            dy = fine[1] - inizio[1]
             lunghezza = math.hypot(dx, dy)
 
             crea_etichetta_ora(
@@ -766,7 +842,8 @@ def crea_linee_orarie_est_ovest(
                     ),
                     p["colore_mezzogiorno"]
                     if ora == 12 else p["colore_ore"],
-                    p["spessore_linee"]
+                    p["spessore_linee_orarie"],
+                    tratteggio_linee_orarie(p)
                 )
 
             qx = (
@@ -863,10 +940,22 @@ def crea_linee_orarie_orizzontale(
         )
 
         spessore = (
-            p["spessore_linee"] + 0.8
+            p["spessore_linee_orarie"] + 0.8
             if ora == 12
-            else p["spessore_linee"]
+            else p["spessore_linee_orarie"]
         )
+
+        inizio = (x0, y0)
+        fine = (x1, y1)
+
+        if p["linee_orarie_tra_solstizi"]:
+
+            segmento = segmento_tra_solstizi(p, H, x0, y0)
+
+            if segmento is None:
+                continue
+
+            inizio, fine = segmento
 
         if disegna_linee:
 
@@ -877,23 +966,24 @@ def crea_linee_orarie_orizzontale(
 
                 "Ora_%02d" % ora,
 
-                App.Vector(x0, y0, z),
-                App.Vector(x1, y1, z),
+                App.Vector(inizio[0], inizio[1], z),
+                App.Vector(fine[0], fine[1], z),
 
                 colore,
-                spessore
+                spessore,
+                tratteggio_linee_orarie(p)
 
             )
 
         if p["crea_etichette_ore"]:
 
             posizione = 0.90
-            xt = x0 + posizione * (x1 - x0)
+            xt = inizio[0] + posizione * (fine[0] - inizio[0])
 
-            yt = y0 + posizione * (y1 - y0)
+            yt = inizio[1] + posizione * (fine[1] - inizio[1])
 
-            dx = x1 - x0
-            dy = y1 - y0
+            dx = fine[0] - inizio[0]
+            dy = fine[1] - inizio[1]
             lunghezza = math.hypot(dx, dy)
 
             crea_etichetta_ora(
@@ -1331,19 +1421,17 @@ def crea_punti_orari(doc, gruppo, p, x0, y0):
         if not punto_nel_quadrante(x, y, p):
             continue
 
-        altezza_punto = max(0.01, p["spessore"] * 0.1)
-        punto = Part.makeCylinder(
-            p["diametro_punti"] / 2.0,
-            altezza_punto,
-            App.Vector(x, y, p["quota_linee"])
-        )
-        centro_punto = Part.makeCylinder(
-            p["diametro_punti"] / 4.0,
-            altezza_punto,
-            App.Vector(
-                x,
-                y,
-                p["quota_linee"] + altezza_punto
+        nero = (0.0, 0.0, 0.0)
+        centro = App.Vector(x, y, p["quota_linee"])
+        normale = App.Vector(0, 0, 1)
+
+        punto = Part.Face(
+            Part.Wire(
+                Part.makeCircle(
+                    p["diametro_punti"] / 2.0,
+                    centro,
+                    normale
+                )
             )
         )
 
@@ -1357,20 +1445,10 @@ def crea_punti_orari(doc, gruppo, p, x0, y0):
             % (giorno_mese, mese, ora, minuto)
         )
         oggetto.Shape = punto
-        oggetto.ViewObject.ShapeColor = p["colore_mesi"]
-        oggetto.ViewObject.LineColor = p["colore_mesi"]
+        oggetto.ViewObject.ShapeColor = nero
+        oggetto.ViewObject.LineColor = nero
+        oggetto.ViewObject.LineWidth = p["spessore_linee"]
         gruppo.addObject(oggetto)
-
-        centro = doc.addObject(
-            "Part::Feature",
-            "Centro_punto_orario_%02d" % indice
-        )
-        centro.Label = oggetto.Label + " (centro)"
-        centro.Shape = centro_punto
-        centro.ViewObject.ShapeColor = (1.0, 1.0, 1.0)
-        centro.ViewObject.LineColor = (1.0, 1.0, 1.0)
-        gruppo.addObject(centro)
-
 
 
 def crea_informazioni_gnomone(doc, gruppo, p):

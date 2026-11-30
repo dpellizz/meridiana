@@ -260,6 +260,47 @@ def segmento_nel_quadrante(
 # CREAZIONE LINEA
 # ============================================================
 
+def segmenti_tratteggiati(p1, p2, tratto, spazio):
+    """Spezza il segmento p1-p2 in tratti di lunghezza `tratto`
+    separati da spazi di lunghezza `spazio` (mm).
+
+    Il tratteggio e' simmetrico: parte e termina con un tratto.
+    """
+
+    direzione = p2 - p1
+    lunghezza = direzione.Length
+
+    if lunghezza <= tratto:
+        return [Part.makeLine(p1, p2)]
+
+    direzione.normalize()
+
+    # Numero di tratti che entrano, con spazi di larghezza uniforme
+    n = int((lunghezza + spazio) // (tratto + spazio))
+    n = max(n, 1)
+    if n == 1:
+        return [Part.makeLine(p1, p2)]
+    passo = (lunghezza - tratto) / (n - 1)
+
+    return [
+        Part.makeLine(
+            p1 + direzione * (i * passo),
+            p1 + direzione * (i * passo + tratto)
+        )
+        for i in range(n)
+    ]
+
+
+def tratteggio_linee_orarie(p):
+    """Restituisce (tratto, spazio) o None se le linee orarie
+    sono continue."""
+
+    if not p["linee_orarie_tratteggiate"]:
+        return None
+
+    return (p["tratto_linee_orarie"], p["spazio_linee_orarie"])
+
+
 def crea_linea(
     doc,
     gruppo,
@@ -267,10 +308,16 @@ def crea_linea(
     p1,
     p2,
     colore=(0, 0, 0),
-    spessore=1.0
+    spessore=1.0,
+    tratteggio=None
 ):
 
-    shape = Part.makeLine(p1, p2)
+    if tratteggio is None:
+        shape = Part.makeLine(p1, p2)
+    else:
+        shape = Part.makeCompound(
+            segmenti_tratteggiati(p1, p2, *tratteggio)
+        )
 
     obj = doc.addObject(
         "Part::Feature",

@@ -128,7 +128,7 @@ PARAMETRI = {
     ],
 
     # Diametro dei punti sul quadrante, in mm.
-    "diametro_punti": 2.0,
+    "diametro_punti": 0.2,
 
     # --------------------------------------------------------
     # ANALEMMA
@@ -160,24 +160,20 @@ PARAMETRI = {
     # solstizio_estivo_invernale. Gli estremi sono inclusi.
     "periodo_analemma": "anno_intero",
 
-    # Riferimento temporale dell'analemma:
+    # Riferimento temporale di linee orarie e analemma:
     # solare_medio_locale, CET oppure CEST.
-    "riferimento_analemma": "CET",
+    "riferimento_temporale": "CET",
 
     # Meridiano centrale del fuso, in gradi di longitudine.
     # Usato solo con CET o CEST; per l'Italia e' 15 gradi Est.
     "meridiano_fuso": 15.0,
-
-    # Riferimento temporale delle linee orarie:
-    # solare_medio_locale, CET oppure CEST.
-    "riferimento_linee_orarie": "CET",
 
     # --------------------------------------------------------
     # CREAZIONE OGGETTI
     # --------------------------------------------------------
 
     # Se True, crea le linee orarie.
-    "crea_linee_orarie": False,
+    "crea_linee_orarie": True,
 
     # Se True, crea la piastra del quadrante.
     "crea_piastra": True,
@@ -215,7 +211,23 @@ PARAMETRI = {
     "quota_linee": 0.0,
 
     # Spessore grafico delle linee in FreeCAD.
-    "spessore_linee": 5.5,
+    "spessore_linee": 5.0,
+
+    # Spessore delle sole linee orarie. La linea di mezzogiorno
+    # e' disegnata 0.8 piu' spessa.
+    "spessore_linee_orarie": 0.5,
+
+    # Se True, le linee orarie sono tratteggiate.
+    "linee_orarie_tratteggiate": True,
+
+    # Se True, ogni linea oraria e' limitata al tratto compreso tra
+    # le ombre dei due solstizi. Per EST e OVEST questo e' gia'
+    # il comportamento standard.
+    "linee_orarie_tra_solstizi": True,
+
+    # Lunghezza del tratto e dello spazio del tratteggio, in mm.
+    "tratto_linee_orarie": 10.0,
+    "spazio_linee_orarie": 5.0,
 
     # Spessore grafico degli analemmi in FreeCAD.
     "spessore_analemma": 2.0,
@@ -309,10 +321,9 @@ CONFIGURAZIONE = {
         "ora": None,
         "passo_minuti": PARAMETRI["passo_analemma_minuti"],
         "periodo": PARAMETRI["periodo_analemma"],
-        "riferimento_temporale": PARAMETRI["riferimento_analemma"],
+        "riferimento_temporale": PARAMETRI["riferimento_temporale"],
     },
     "tempo": {
-        "riferimento_linee_orarie": PARAMETRI["riferimento_linee_orarie"],
         "meridiano_fuso": PARAMETRI["meridiano_fuso"],
     },
     "output": {
@@ -332,6 +343,11 @@ CONFIGURAZIONE = {
     "stile": {
         "quota_linee": PARAMETRI["quota_linee"],
         "spessore_linee": PARAMETRI["spessore_linee"],
+        "spessore_linee_orarie": PARAMETRI["spessore_linee_orarie"],
+        "linee_orarie_tratteggiate": PARAMETRI["linee_orarie_tratteggiate"],
+        "linee_orarie_tra_solstizi": PARAMETRI["linee_orarie_tra_solstizi"],
+        "tratto_linee_orarie": PARAMETRI["tratto_linee_orarie"],
+        "spazio_linee_orarie": PARAMETRI["spazio_linee_orarie"],
         "spessore_analemma": PARAMETRI["spessore_analemma"],
         "margine_etichette": PARAMETRI["margine_etichette"],
         "dimensione_testo": PARAMETRI["dimensione_testo"],
@@ -420,11 +436,7 @@ def _appiattisci_configurazione(configurazione):
         "ora_analemma": analemma["ora"],
         "passo_analemma_minuti": analemma["passo_minuti"],
         "periodo_analemma": analemma["periodo"],
-        "riferimento_analemma": analemma["riferimento_temporale"],
-        "riferimento_linee_orarie": (
-            tempo["riferimento_linee_orarie"]
-            or analemma["riferimento_temporale"]
-        ),
+        "riferimento_temporale": analemma["riferimento_temporale"],
         "meridiano_fuso": tempo["meridiano_fuso"],
         "crea_linee_orarie": output["linee_orarie"],
         "crea_piastra": output["piastra"],
@@ -438,6 +450,11 @@ def _appiattisci_configurazione(configurazione):
         "crea_etichette_curve": etichette["curve"],
         "quota_linee": stile["quota_linee"],
         "spessore_linee": stile["spessore_linee"],
+        "spessore_linee_orarie": stile["spessore_linee_orarie"],
+        "linee_orarie_tratteggiate": stile["linee_orarie_tratteggiate"],
+        "linee_orarie_tra_solstizi": stile["linee_orarie_tra_solstizi"],
+        "tratto_linee_orarie": stile["tratto_linee_orarie"],
+        "spazio_linee_orarie": stile["spazio_linee_orarie"],
         "spessore_analemma": stile["spessore_analemma"],
         "margine_etichette": stile["margine_etichette"],
         "dimensione_testo": stile["dimensione_testo"],
@@ -494,6 +511,10 @@ def get_parametri(**modifiche):
             modifiche
         )
         p = _appiattisci_configurazione(configurazione)
+
+    # Linee orarie e analemma condividono lo stesso riferimento.
+    p["riferimento_analemma"] = p["riferimento_temporale"]
+    p["riferimento_linee_orarie"] = p["riferimento_temporale"]
 
     p["orientamento"] = p["orientamento"].upper()
 
@@ -695,7 +716,22 @@ def get_parametri(**modifiche):
         ):
             raise ValueError("Dimensione testo non valida: " + nome)
 
-    for nome in ("spessore_linee", "spessore_analemma"):
+    if not isinstance(p["linee_orarie_tra_solstizi"], bool):
+        raise ValueError("linee_orarie_tra_solstizi deve essere True o False")
+
+    for nome in ("tratto_linee_orarie", "spazio_linee_orarie"):
+
+        if (
+            not isinstance(p[nome], (int, float))
+            or p[nome] <= 0
+        ):
+            raise ValueError("Tratteggio non valido: " + nome)
+
+    for nome in (
+        "spessore_linee",
+        "spessore_linee_orarie",
+        "spessore_analemma"
+    ):
 
         if (
             not isinstance(p[nome], (int, float))
@@ -760,21 +796,13 @@ def get_parametri(**modifiche):
 
     # Equazione del tempo
 
-    if p["riferimento_analemma"] not in (
+    if p["riferimento_temporale"] not in (
         "solare_medio_locale",
         "CET",
         "CEST"
     ):
 
-        raise ValueError("Riferimento analemma non valido")
-
-    if p["riferimento_linee_orarie"] not in (
-        "solare_medio_locale",
-        "CET",
-        "CEST"
-    ):
-
-        raise ValueError("Riferimento linee orarie non valido")
+        raise ValueError("Riferimento temporale non valido")
 
     colori = (
         "colore_piastra",
