@@ -4,6 +4,7 @@
 # ============================================================
 
 import datetime
+import math
 from pprint import pprint
 
 from profili import PROFILI, PROFILO_ATTIVO
@@ -64,8 +65,8 @@ PARAMETRI = {
     # GNOMONE (mm)
     # --------------------------------------------------------
 
-    # Lunghezza dell'asta dello gnomone, in mm.
-    "lunghezza_gnomone": 60.0,
+    # Altezza della punta dello stilo o del nodus dal quadrante, in mm.
+    "altezza_punta_nodus_quadrante": 60.0,
 
     # Raggio del cilindro dello gnomone, in mm.
     "raggio_gnomone": 1.0,
@@ -73,14 +74,10 @@ PARAMETRI = {
     # Raggio dei punti di riferimento dello gnomone, in mm.
     "raggio_punti_riferimento_gnomone": 0.5,
 
-    # Distanza del nodus dalla parete per EST/OVEST, in mm.
-    # Per le altre configurazioni non determina l'inclinazione.
-    "distanza_nodus_parete": 60.0,
-
     # Soglia angolare per la scelta del gnomone.
     # Angolo effettivo <= soglia: nodus rettangolare.
     # Angolo effettivo > soglia: stilo classico.
-    "angolo_limite_nodus_rettangolare": 2.0,
+    "angolo_limite_nodus_rettangolare": 1.0,
 
     # --------------------------------------------------------
     # CURVE CALENDARIALI
@@ -307,12 +304,13 @@ CONFIGURAZIONE = {
         "spessore_piastra": PARAMETRI["spessore_piastra"],
     },
     "gnomone": {
-        "lunghezza": PARAMETRI["lunghezza_gnomone"],
+        "altezza_punta_nodus_quadrante": PARAMETRI[
+            "altezza_punta_nodus_quadrante"
+        ],
         "raggio": PARAMETRI["raggio_gnomone"],
         "raggio_punti_riferimento": PARAMETRI[
             "raggio_punti_riferimento_gnomone"
         ],
-        "distanza_nodus_parete": PARAMETRI["distanza_nodus_parete"],
         "angolo_limite_nodus_rettangolare": PARAMETRI[
             "angolo_limite_nodus_rettangolare"
         ],
@@ -469,12 +467,13 @@ def _appiattisci_configurazione(configurazione):
         "spessore_piastra": quadrante["spessore_piastra"],
         "posizione_x_punta_gnomone": posizione_punta["posizione_x"],
         "posizione_y_punta_gnomone": posizione_punta["posizione_y"],
-        "lunghezza_gnomone": gnomone["lunghezza"],
+        "altezza_punta_nodus_quadrante": gnomone[
+            "altezza_punta_nodus_quadrante"
+        ],
         "raggio_gnomone": gnomone["raggio"],
         "raggio_punti_riferimento_gnomone": gnomone[
             "raggio_punti_riferimento"
         ],
-        "distanza_nodus_parete": gnomone["distanza_nodus_parete"],
         "angolo_limite_nodus_rettangolare": gnomone[
             "angolo_limite_nodus_rettangolare"
         ],
@@ -651,17 +650,19 @@ def get_parametri(**modifiche):
 
     # Gnomone
 
-    if p["lunghezza_gnomone"] <= 0:
-        raise ValueError("Lunghezza gnomone non valida")
+    altezza = p["altezza_punta_nodus_quadrante"]
+    if (
+        isinstance(altezza, bool)
+        or not isinstance(altezza, (int, float))
+        or altezza <= 0
+    ):
+        raise ValueError("Altezza punta/nodus non valida")
 
     if p["raggio_gnomone"] <= 0:
         raise ValueError("Raggio gnomone non valido")
 
     if p["raggio_punti_riferimento_gnomone"] <= 0:
         raise ValueError("Raggio riferimento gnomone non valido")
-
-    if p["distanza_nodus_parete"] <= 0:
-        raise ValueError("Stacco gnomone non valido")
 
     if (
         isinstance(p["angolo_limite_nodus_rettangolare"], bool)
@@ -674,6 +675,34 @@ def get_parametri(**modifiche):
         raise ValueError(
             "Soglia angolare nodus rettangolare non valida"
         )
+
+    altezza = p["altezza_punta_nodus_quadrante"]
+    latitudine = math.radians(p["latitudine"])
+    segno_nord = 1.0 if p["latitudine"] >= 0 else -1.0
+    asse_terrestre = (
+        0.0,
+        segno_nord * math.cos(abs(latitudine)),
+        math.sin(abs(latitudine)),
+    )
+    inclinazione = math.radians(-inclinazione_nord)
+    est = math.radians(inclinazione_est)
+    normale = (
+        math.sin(inclinazione) * math.sin(est),
+        -math.sin(inclinazione) * math.cos(est),
+        math.cos(inclinazione),
+    )
+    componente_normale = abs(sum(
+        asse_terrestre[indice] * normale[indice]
+        for indice in range(3)
+    ))
+    soglia_rettangolare = math.sin(math.radians(
+        p["angolo_limite_nodus_rettangolare"]
+    ))
+    if componente_normale <= soglia_rettangolare:
+        p["lunghezza_gnomone"] = altezza
+    else:
+        p["lunghezza_gnomone"] = altezza / componente_normale
+    p["distanza_nodus_parete"] = altezza
 
     if (
         not isinstance(p["diametro_punti_data"], (int, float))
