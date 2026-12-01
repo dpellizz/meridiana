@@ -1369,32 +1369,42 @@ def giorni_analemma(p):
     periodo = p["periodo_analemma"]
 
     if periodo == "anno_intero":
-        return range(1, giorni_anno + 1)
+        giorni = range(1, giorni_anno + 1)
 
-    solstizio_estivo = datetime.date(
-        p["anno"], 6, 21
-    ).timetuple().tm_yday
+    else:
+        solstizio_estivo = datetime.date(
+            p["anno"], 6, 21
+        ).timetuple().tm_yday
 
-    solstizio_invernale = datetime.date(
-        p["anno"], 12, 21
-    ).timetuple().tm_yday
+        solstizio_invernale = datetime.date(
+            p["anno"], 12, 21
+        ).timetuple().tm_yday
 
-    if periodo == "solstizio_estivo_invernale":
-        return range(
-            solstizio_estivo,
-            solstizio_invernale + 1
-        )
+        if periodo == "solstizio_estivo_invernale":
+            giorni = range(
+                solstizio_estivo,
+                solstizio_invernale + 1
+            )
 
-    # Questo intervallo attraversa il cambio di anno:
-    # comprende dal solstizio invernale a fine anno e
-    # dall'inizio dell'anno al solstizio estivo.
-    return list(range(
-        solstizio_invernale,
-        giorni_anno + 1
-    )) + list(range(
-        1,
-        solstizio_estivo + 1
-    ))
+        else:
+            # Questo intervallo attraversa il cambio di anno:
+            # comprende dal solstizio invernale a fine anno e
+            # dall'inizio dell'anno al solstizio estivo.
+            giorni = list(range(
+                solstizio_invernale,
+                giorni_anno + 1
+            )) + list(range(
+                1,
+                solstizio_estivo + 1
+            ))
+
+    campioni = p["campioni_giornalieri_analemma"]
+
+    return [
+        giorno + indice / campioni
+        for giorno in giorni
+        for indice in range(campioni)
+    ]
 
 
 def ore_analemma(p):

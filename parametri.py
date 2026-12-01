@@ -112,7 +112,7 @@ PARAMETRI = {
     # Numero di campioni per ogni curva calendariale.
     # Valori maggiori producono curve piu' regolari ma
     # richiedono piu' tempo per la generazione.
-    "campioni_curve": 2000,
+    "campioni_curve": 100,
 
     # Se True, estende le curve secondo la geometria solare
     # anche oltre i periodi di illuminazione effettiva.
@@ -163,6 +163,10 @@ PARAMETRI = {
     # le ore illuminate. Valori consigliati: 60, 30 oppure
     # 5 minuti.
     "passo_analemma_minuti": 30,
+
+    # Numero di campioni nell'arco di ogni giorno per ciascun
+    # analemma. 1 mantiene un campione al giorno.
+    "campioni_giornalieri_analemma": 4,
 
     # Periodo dell'analemma:
     # anno_intero, solstizio_invernale_estivo oppure
@@ -350,6 +354,9 @@ CONFIGURAZIONE = {
         ],
         "ora": None,
         "passo_minuti": PARAMETRI["passo_analemma_minuti"],
+        "campioni_giornalieri": PARAMETRI[
+            "campioni_giornalieri_analemma"
+        ],
         "periodo": PARAMETRI["periodo_analemma"],
     },
     "tempo": {
@@ -536,6 +543,9 @@ def _appiattisci_configurazione(configurazione):
         ],
         "ora_analemma": analemma["ora"],
         "passo_analemma_minuti": analemma["passo_minuti"],
+        "campioni_giornalieri_analemma": analemma[
+            "campioni_giornalieri"
+        ],
         "periodo_analemma": analemma["periodo"],
         "riferimento_orario": tempo["riferimento_orario"],
         "meridiano_centrale_fuso": tempo["meridiano_centrale_fuso"],
@@ -858,6 +868,13 @@ def get_parametri(**modifiche):
         raise ValueError(
             "Passo analemma ammesso: 60, 30 oppure 5 minuti"
         )
+
+    _verifica_numero(
+        p["campioni_giornalieri_analemma"],
+        "Campioni giornalieri analemma insufficienti",
+        1,
+        intero=True,
+    )
 
     if not isinstance(p["crea_etichette_descrittive"], bool):
         raise ValueError(
