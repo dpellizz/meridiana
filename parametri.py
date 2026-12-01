@@ -5,9 +5,10 @@
 
 import datetime
 import math
+from copy import deepcopy
 from pprint import pprint
 
-from profili import PROFILI, PROFILO_ATTIVO
+from profili import PROFILI
 
 
 PARAMETRI = {
@@ -21,8 +22,8 @@ PARAMETRI = {
     # Longitudine geografica in gradi decimali (-180, 180).
     # Est positivo, Ovest negativo.
     #
-    "latitudine": 0,
-    "longitudine": 0,
+    "latitudine": 45.0,
+    "longitudine": 11.0,
     
     # --------------------------------------------------------
     # INCLINAZIONI DEL QUADRANTE
@@ -30,7 +31,7 @@ PARAMETRI = {
 
     # Inclinazione rispetto al piano orizzontale: da -90 (verticale)
     # a 0 (orizzontale).
-    "inclinazione_nord": 0.0,
+    "inclinazione_nord": -90.0,
 
     # Rotazione della normale verso Est/Ovest, da -180 a 180 gradi.
     "inclinazione_est": 0.0,
@@ -40,7 +41,7 @@ PARAMETRI = {
     # --------------------------------------------------------
 
     # Larghezza del quadrante lungo l'asse X, in mm.
-    "larghezza": 0.0,
+    "larghezza": 600.0,
 
     # Altezza del quadrante lungo l'asse Y, in mm.
     "altezza": 0.0,
@@ -55,11 +56,11 @@ PARAMETRI = {
     # Quota verticale della proiezione della punta.
     # E' una frazione dell'altezza: 0 = bordo inferiore,
     # 1 = bordo superiore.
-    "posizione_y_punta_gnomone": 0.0,
+    "posizione_y_punta_gnomone": 90.0,
 
     # Posizione orizzontale della proiezione della punta come frazione
     # della larghezza: 0 = bordo sinistro, 1 = destro.
-    "posizione_x_punta_gnomone": 0.0,
+    "posizione_x_punta_gnomone": 0.5,
 
     # --------------------------------------------------------
     # GNOMONE (mm)
@@ -161,7 +162,7 @@ PARAMETRI = {
     # Intervallo tra gli analemmi quando sono attive tutte
     # le ore illuminate. Valori consigliati: 60, 30 oppure
     # 5 minuti.
-    "passo_analemma_minuti": 60,
+    "passo_analemma_minuti": 30,
 
     # Periodo dell'analemma:
     # anno_intero, solstizio_invernale_estivo oppure
@@ -405,7 +406,7 @@ CONFIGURAZIONE = {
 
 def _unisci_configurazione(base, modifiche):
 
-    risultato = base.copy()
+    risultato = deepcopy(base)
 
     for nome, valore in modifiche.items():
 
@@ -427,6 +428,48 @@ def _unisci_configurazione(base, modifiche):
             risultato[nome] = valore
 
     return risultato
+
+
+def _verifica_numero(
+    valore,
+    nome,
+    minimo=None,
+    massimo=None,
+    intero=False,
+):
+
+    tipo_valido = (
+        isinstance(valore, int)
+        if intero
+        else isinstance(valore, (int, float))
+    )
+
+    if (
+        isinstance(valore, bool)
+        or not tipo_valido
+        or not math.isfinite(valore)
+        or (minimo is not None and valore < minimo)
+        or (massimo is not None and valore > massimo)
+    ):
+        raise ValueError(nome + " non valido")
+
+    return valore
+
+
+def _verifica_data(mese, giorno, anno, nome):
+
+    if (
+        isinstance(mese, bool)
+        or not isinstance(mese, int)
+        or isinstance(giorno, bool)
+        or not isinstance(giorno, int)
+    ):
+        raise ValueError(nome + " non valida")
+
+    try:
+        return datetime.date(anno, mese, giorno)
+    except ValueError as errore:
+        raise ValueError(nome + " non valida") from errore
 
 
 def _appiattisci_configurazione(configurazione):
@@ -571,7 +614,7 @@ def get_parametri(**modifiche):
 
     if nomi_piatti:
         if nome_profilo is None:
-            p = PARAMETRI.copy()
+            p = deepcopy(PARAMETRI)
         else:
             p = _appiattisci_configurazione(
                 configurazione_base
@@ -588,19 +631,18 @@ def get_parametri(**modifiche):
     p["riferimento_analemma"] = p["riferimento_orario"]
     p["riferimento_linee_orarie"] = p["riferimento_orario"]
 
-    if (
-        isinstance(p["inclinazione_nord"], bool)
-        or not isinstance(p["inclinazione_nord"], (int, float))
-        or not -90.0 <= p["inclinazione_nord"] <= 0.0
-    ):
-        raise ValueError("Inclinazione Nord non valida: usare gradi tra -90 e 0")
-
-    if (
-        isinstance(p["inclinazione_est"], bool)
-        or not isinstance(p["inclinazione_est"], (int, float))
-        or not -180.0 <= p["inclinazione_est"] <= 180.0
-    ):
-        raise ValueError("Inclinazione Est non valida: usare gradi tra -180 e 180")
+    _verifica_numero(
+        p["inclinazione_nord"],
+        "Inclinazione Nord: usare gradi tra -90 e 0",
+        -90.0,
+        0.0,
+    )
+    _verifica_numero(
+        p["inclinazione_est"],
+        "Inclinazione Est: usare gradi tra -180 e 180",
+        -180.0,
+        180.0,
+    )
 
     inclinazione_nord = p["inclinazione_nord"]
     inclinazione_est = p["inclinazione_est"]
@@ -626,55 +668,56 @@ def get_parametri(**modifiche):
 
     # Coordinate geografiche
 
-    if not -90 < p["latitudine"] < 90:
+    _verifica_numero(p["latitudine"], "Latitudine", -90.0, 90.0)
+    _verifica_numero(p["longitudine"], "Longitudine", -180.0, 180.0)
+    if not -90.0 < p["latitudine"] < 90.0:
         raise ValueError("Latitudine non valida")
-
-    if not -180 <= p["longitudine"] <= 180:
-        raise ValueError("Longitudine non valida")
 
     # Dimensioni
 
-    if p["larghezza"] <= 0 or p["altezza"] <= 0:
-        raise ValueError("Dimensioni quadrante non valide")
-
-    if p["spessore_piastra"] <= 0:
-        raise ValueError("Spessore piastra non valido")
+    _verifica_numero(p["larghezza"], "Larghezza quadrante", 0.0)
+    _verifica_numero(p["altezza"], "Altezza quadrante", 0.0)
+    _verifica_numero(p["spessore_piastra"], "Spessore piastra", 0.0)
 
     # Posizione attacco
 
-    if not 0 < p["posizione_x_punta_gnomone"] < 1:
-        raise ValueError("Quota attacco orizzontale non valida")
-
-    if not 0 < p["posizione_y_punta_gnomone"] < 1:
-        raise ValueError("Quota attacco verticale non valida")
+    _verifica_numero(
+        p["posizione_x_punta_gnomone"],
+        "Quota attacco orizzontale",
+        0.0,
+        1.0,
+    )
+    _verifica_numero(
+        p["posizione_y_punta_gnomone"],
+        "Quota attacco verticale",
+        0.0,
+        1.0,
+    )
+    if not (
+        0.0 < p["posizione_x_punta_gnomone"] < 1.0
+        and 0.0 < p["posizione_y_punta_gnomone"] < 1.0
+    ):
+        raise ValueError("Quote attacco: usare valori compresi tra 0 e 1")
 
     # Gnomone
 
-    altezza = p["altezza_gnomone"]
-    if (
-        isinstance(altezza, bool)
-        or not isinstance(altezza, (int, float))
-        or altezza <= 0
-    ):
-        raise ValueError("Altezza gnomone non valida")
-
-    if p["raggio_gnomone"] <= 0:
-        raise ValueError("Raggio gnomone non valido")
-
-    if p["raggio_punti_riferimento_gnomone"] <= 0:
-        raise ValueError("Raggio riferimento gnomone non valido")
-
-    if (
-        isinstance(p["angolo_limite_nodus_rettangolare"], bool)
-        or not isinstance(
-            p["angolo_limite_nodus_rettangolare"],
-            (int, float)
-        )
-        or not 0.0 <= p["angolo_limite_nodus_rettangolare"] <= 90.0
-    ):
-        raise ValueError(
-            "Soglia angolare nodus rettangolare non valida"
-        )
+    altezza = _verifica_numero(
+        p["altezza_gnomone"],
+        "Altezza gnomone",
+        0.0,
+    )
+    _verifica_numero(p["raggio_gnomone"], "Raggio gnomone", 0.0)
+    _verifica_numero(
+        p["raggio_punti_riferimento_gnomone"],
+        "Raggio riferimento gnomone",
+        0.0,
+    )
+    _verifica_numero(
+        p["angolo_limite_nodus_rettangolare"],
+        "Soglia angolare nodus rettangolare",
+        0.0,
+        90.0,
+    )
 
     altezza = p["altezza_gnomone"]
     latitudine = math.radians(p["latitudine"])
@@ -704,11 +747,11 @@ def get_parametri(**modifiche):
         p["lunghezza_gnomone"] = altezza / componente_normale
     p["distanza_nodus_parete"] = altezza
 
-    if (
-        not isinstance(p["diametro_punti_data"], (int, float))
-        or p["diametro_punti_data"] <= 0
-    ):
-        raise ValueError("Diametro punti non valido")
+    _verifica_numero(
+        p["diametro_punti_data"],
+        "Diametro punti",
+        0.0,
+    )
 
     if not isinstance(p["istanti_da_rappresentare"], (list, tuple)):
         raise ValueError("Formato istanti_da_rappresentare non valido")
@@ -720,7 +763,10 @@ def get_parametri(**modifiche):
         if (
             not isinstance(voce, (list, tuple))
             or len(voce) != 4
-            or any(not isinstance(valore, int) for valore in voce)
+            or any(
+                isinstance(valore, bool) or not isinstance(valore, int)
+                for valore in voce
+            )
         ):
             raise ValueError(
                 "Formato istanti_da_rappresentare non valido: "
@@ -729,10 +775,12 @@ def get_parametri(**modifiche):
 
         mese, giorno, ora, minuto = voce
 
-        try:
-            data = datetime.date(p["anno"], mese, giorno)
-        except ValueError as errore:
-            raise ValueError("Data punto non valida") from errore
+        data = _verifica_data(
+            mese,
+            giorno,
+            p["anno"],
+            "Data punto",
+        )
 
         if not 0 <= ora <= 23 or not 0 <= minuto <= 59:
             raise ValueError("Ora punto non valida")
@@ -762,23 +810,24 @@ def get_parametri(**modifiche):
 
         p["ora_analemma"] = orari_analemma[p["orientamento_quadrante"]]
 
-    if (
-        isinstance(p["ora_analemma"], bool)
-        or not isinstance(p["ora_analemma"], (int, float))
-        or not 0 <= p["ora_analemma"] < 24
-    ):
+    _verifica_numero(
+        p["ora_analemma"],
+        "Ora analemma",
+        0.0,
+    )
+    if p["ora_analemma"] >= 24:
         raise ValueError("Ora analemma non valida")
 
     # Campionamento
 
-    if (
-        not isinstance(p["campioni_curve"], int)
-        or p["campioni_curve"] < 20
-    ):
-        raise ValueError("Campioni curve insufficienti")
+    _verifica_numero(
+        p["campioni_curve"],
+        "Campioni curve insufficienti",
+        20,
+        intero=True,
+    )
 
-    if not isinstance(p["anno"], int) or not 1 <= p["anno"] <= 9999:
-        raise ValueError("Anno non valido")
+    _verifica_numero(p["anno"], "Anno", 1, 9999, intero=True)
 
     if not isinstance(p["disegna_curve_oltre_illuminazione"], bool):
         raise ValueError("Estensione curve non valida")
@@ -788,6 +837,9 @@ def get_parametri(**modifiche):
 
     if not isinstance(p["crea_linee_orarie"], bool):
         raise ValueError("Parametro crea_linee_orarie non valido")
+
+    if not isinstance(p["crea_piastra"], bool):
+        raise ValueError("Parametro crea_piastra non valido")
 
     if not isinstance(p["analemma_per_ogni_ora_illuminata"], bool):
         raise ValueError("Parametro analemma_per_ogni_ora_illuminata non valido")
@@ -829,11 +881,7 @@ def get_parametri(**modifiche):
     ):
         raise ValueError("Parametro percorso_pdf non valido")
 
-    if (
-        not isinstance(p["margine_pdf"], (int, float))
-        or p["margine_pdf"] < 0
-    ):
-        raise ValueError("Margine PDF non valido")
+    _verifica_numero(p["margine_pdf"], "Margine PDF", 0.0)
 
     if not isinstance(p["crea_etichette_ore"], bool):
         raise ValueError("Parametro crea_etichette_ore non valido")
@@ -841,22 +889,17 @@ def get_parametri(**modifiche):
     if not isinstance(p["crea_etichette_curve"], bool):
         raise ValueError("Parametro crea_etichette_curve non valido")
 
+    if not isinstance(p["linee_orarie_tratteggiate"], bool):
+        raise ValueError("Parametro linee_orarie_tratteggiate non valido")
+
     if not isinstance(p["modalita_diagnostica"], bool):
         raise ValueError("Parametro modalita_diagnostica non valido")
 
-    if (
-        not isinstance(p["margine_etichette"], (int, float))
-        or p["margine_etichette"] < 0
-    ):
-        raise ValueError("Margine etichette non valido")
+    _verifica_numero(p["margine_etichette"], "Margine etichette", 0.0)
 
     for nome in ("dimensione_testo", "dimensione_titolo"):
 
-        if (
-            not isinstance(p[nome], (int, float))
-            or p[nome] <= 0
-        ):
-            raise ValueError("Dimensione testo non valida: " + nome)
+        _verifica_numero(p[nome], "Dimensione testo: " + nome, 0.0)
 
     if not isinstance(p["limita_linee_orarie_ai_solstizi"], bool):
         raise ValueError(
@@ -865,11 +908,7 @@ def get_parametri(**modifiche):
 
     for nome in ("tratto_linee_orarie", "spazio_linee_orarie"):
 
-        if (
-            not isinstance(p[nome], (int, float))
-            or p[nome] <= 0
-        ):
-            raise ValueError("Tratteggio non valido: " + nome)
+        _verifica_numero(p[nome], "Tratteggio: " + nome, 0.0)
 
     for nome in (
         "spessore_linee",
@@ -878,17 +917,14 @@ def get_parametri(**modifiche):
         "spessore_analemma"
     ):
 
-        if (
-            not isinstance(p[nome], (int, float))
-            or p[nome] <= 0
-        ):
-            raise ValueError("Spessore non valido: " + nome)
+        _verifica_numero(p[nome], "Spessore: " + nome, 0.0)
 
-    if (
-        not isinstance(p["meridiano_centrale_fuso"], (int, float))
-        or not -180 <= p["meridiano_centrale_fuso"] <= 180
-    ):
-        raise ValueError("Meridiano di riferimento non valido")
+    _verifica_numero(
+        p["meridiano_centrale_fuso"],
+        "Meridiano di riferimento",
+        -180.0,
+        180.0,
+    )
 
     # Verifica date
 
@@ -898,6 +934,11 @@ def get_parametri(**modifiche):
     date_verificate = set()
 
     for voce in p["definizioni_curve_calendariali"]:
+
+        if not isinstance(voce, (list, tuple)):
+            raise ValueError(
+                "Formato definizioni_curve_calendariali non valido"
+            )
 
         if len(voce) == 3:
             etichetta, mese, giorno = voce
@@ -917,10 +958,11 @@ def get_parametri(**modifiche):
         if not isinstance(etichetta, str) or not etichetta.strip():
             raise ValueError("Etichetta curva non valida")
 
-        data = datetime.date(
-            p["anno"],
+        data = _verifica_data(
             mese,
-            giorno
+            giorno,
+            p["anno"],
+            "Data curva",
         )
 
         if data in date_verificate:
@@ -928,15 +970,10 @@ def get_parametri(**modifiche):
 
         date_verificate.add(data)
 
-        if (
-            declinazione_gradi is not None
-            and not isinstance(
+        if declinazione_gradi is not None:
+            _verifica_numero(
                 declinazione_gradi,
-                (int, float)
-            )
-        ):
-            raise ValueError(
-                "Declinazione curva non valida"
+                "Declinazione curva",
             )
 
     # Equazione del tempo
@@ -960,6 +997,11 @@ def get_parametri(**modifiche):
         "colore_gnomone"
     )
 
+    _verifica_numero(
+        p["quota_z_geometrie"],
+        "Quota Z geometrie",
+    )
+
     for nome in colori:
 
         colore = p[nome]
@@ -967,13 +1009,16 @@ def get_parametri(**modifiche):
         if (
             not isinstance(colore, (tuple, list))
             or len(colore) != 3
-            or any(
-                not isinstance(componente, (int, float))
-                or not 0 <= componente <= 1
-                for componente in colore
-            )
         ):
             raise ValueError("Colore non valido: " + nome)
+
+        for componente in colore:
+            _verifica_numero(
+                componente,
+                "Componente colore: " + nome,
+                0.0,
+                1.0,
+            )
 
     return p
 

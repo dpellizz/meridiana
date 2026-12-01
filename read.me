@@ -61,7 +61,7 @@ Esempio:
 "larghezza": 800.0,
 "altezza": 1000.0,
 
-"lunghezza_gnomone": 300.0,
+"altezza_gnomone": 300.0,
 
 Salva il file.
 
@@ -72,8 +72,8 @@ Il quadrante verrà rigenerato con i nuovi parametri.
 Altri parametri utili dello gnomone sono:
 
 "raggio_gnomone": 1.0,
-"raggio_riferimento_gnomone": 2.0,
-"stacco_gnomone": 60.0,
+"raggio_punti_riferimento_gnomone": 2.0,
+"posizione_y_punta_gnomone": 0.90,
 "angolo_limite_nodus_rettangolare": 15.0,
 
 L'angolo effettivo tra l'asse terrestre dello gnomone e il piano
@@ -96,7 +96,7 @@ il bordo superiore. Il punto di attacco reale viene calcolato
 automaticamente in base all'orientamento, alla latitudine e alla
 lunghezza dello gnomone. Nel disegno sono visibili entrambi i
 punti, neri e con raggio configurabile tramite
-"raggio_riferimento_gnomone"; sono collegati da una linea nera
+"raggio_punti_riferimento_gnomone"; sono collegati da una linea nera
 tratteggiata.
 
 
@@ -112,7 +112,7 @@ meridiana.crea(
     altezza=1000,
     latitudine=45.75,
     longitudine=11.96,
-    lunghezza_gnomone=280
+    altezza_gnomone=280
 )
 
 Puoi modificare i singoli parametri senza modificare
@@ -144,7 +144,7 @@ PROFILI = {
             "altezza": 1000.0,
         },
         "gnomone": {
-            "lunghezza": 300.0,
+            "altezza_gnomone": 300.0,
         },
     },
     "meridiana_2": {
@@ -240,8 +240,8 @@ verticali a sud e orizzontali vengono stampati anche:
 - cateto orizzontale e cateto verticale;
 - angolo rispetto alla verticale e al piano del quadrante.
 
-La lunghezza dell'asta viene letta da
-"lunghezza_gnomone". I cateti sono calcolati sulla base
+L'altezza dello gnomone viene letta da
+"altezza_gnomone". La lunghezza dell'asta viene calcolata sulla base
 della latitudine e soddisfano la relazione:
 
 cateto_orizzontale^2 + cateto_verticale^2 =
