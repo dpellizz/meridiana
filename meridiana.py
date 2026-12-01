@@ -396,6 +396,148 @@ def esporta_pdf_1_1(doc, p):
             os.unlink(svg_path)
 
 
+def esporta_svg_1_1(doc, p):
+
+    try:
+        import importSVG
+    except ImportError as errore:
+        raise RuntimeError(
+            "L'esportazione SVG richiede il modulo importSVG"
+        ) from errore
+
+    larghezza = p["larghezza"]
+    altezza = p["altezza"]
+    percorso = p["percorso_svg"]
+    impostazioni_svg = App.ParamGet(
+        "User parameter:BaseApp/Preferences/Mod/Draft"
+    )
+    stile_svg_originale = impostazioni_svg.GetInt(
+        "svg_export_style",
+        0
+    )
+
+    def nel_quadrante(oggetto):
+        margine = 0.000001
+        riquadro = oggetto.Shape.BoundBox
+        return (
+            riquadro.XMin >= -margine
+            and riquadro.XMax <= larghezza + margine
+            and riquadro.YMin >= -margine
+            and riquadro.YMax <= altezza + margine
+        )
+
+    def punto_attacco(oggetto):
+        return getattr(oggetto, "Label", "") == "Punti attacco gnomone"
+
+    sorgenti = [
+        oggetto
+        for oggetto in doc.Objects
+        if (
+            hasattr(oggetto, "Shape")
+            and not oggetto.Shape.isNull()
+            and not hasattr(oggetto, "Text")
+            and not hasattr(oggetto, "Group")
+            and not getattr(oggetto, "Label", "").startswith("Gnomone - ")
+            and (
+                (
+                    not getattr(oggetto, "EscludiDaInquadratura", False)
+                    and nel_quadrante(oggetto)
+                )
+                or (
+                    punto_attacco(oggetto)
+                    and getattr(oggetto, "IncludiNelPDF", False)
+                    and nel_quadrante(oggetto)
+                )
+            )
+        )
+    ]
+    if not sorgenti:
+        raise RuntimeError(
+            "Nessun oggetto geometrico disponibile per l'SVG"
+        )
+
+    try:
+        impostazioni_svg.SetInt("svg_export_style", 1)
+        sorgenti_valide = []
+        oggetti_non_esportabili = []
+        for oggetto in sorgenti:
+            percorso_verifica = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    suffix=".svg",
+                    delete=False
+                ) as file_verifica:
+                    percorso_verifica = file_verifica.name
+                importSVG.export([oggetto], percorso_verifica)
+                sorgenti_valide.append(oggetto)
+            except Exception as errore:
+                etichetta = getattr(
+                    oggetto,
+                    "Label",
+                    getattr(oggetto, "Name", "<senza etichetta>")
+                )
+                oggetti_non_esportabili.append(
+                    "%s: %s" % (etichetta, errore)
+                )
+            finally:
+                if (
+                    percorso_verifica is not None
+                    and os.path.exists(percorso_verifica)
+                ):
+                    os.unlink(percorso_verifica)
+
+        if oggetti_non_esportabili:
+            print(
+                "Oggetti esclusi dall'SVG perché non esportabili:"
+            )
+            for descrizione in oggetti_non_esportabili:
+                print(" - " + descrizione)
+
+        if not sorgenti_valide:
+            raise RuntimeError(
+                "Nessun oggetto geometrico esportabile nell'SVG"
+            )
+
+        importSVG.export(sorgenti_valide, percorso)
+
+        with open(percorso, encoding="utf-8") as file_svg:
+            contenuto_svg = file_svg.read()
+
+        contenuto_svg = re.sub(
+            r'(<svg\b[^>]*\bwidth=")[^"]*(")',
+            r'\g<1>%.6fmm\g<2>' % larghezza,
+            contenuto_svg,
+            count=1
+        )
+        contenuto_svg = re.sub(
+            r'(<svg\b[^>]*\bheight=")[^"]*(")',
+            r'\g<1>%.6fmm\g<2>' % altezza,
+            contenuto_svg,
+            count=1
+        )
+        contenuto_svg, sostituzioni_rapporto = re.subn(
+            r'(\bpreserveAspectRatio=")[^"]*(")',
+            r'\g<1>none\g<2>',
+            contenuto_svg,
+            count=1
+        )
+        if sostituzioni_rapporto == 0:
+            contenuto_svg = re.sub(
+                r'(<svg\b)',
+                r'\1 preserveAspectRatio="none"',
+                contenuto_svg,
+                count=1
+            )
+
+        with open(percorso, "w", encoding="utf-8") as file_svg:
+            file_svg.write(contenuto_svg)
+    finally:
+        impostazioni_svg.SetInt(
+            "svg_export_style",
+            stile_svg_originale
+        )
+
+
 # ============================================================
 # CREAZIONE GRUPPI
 # ============================================================
@@ -2287,6 +2429,10 @@ def crea(**modifiche):
     if p["esporta_pdf_scala_1_1"]:
 
         esporta_pdf_1_1(doc, p)
+
+    if p["esporta_svg_scala_1_1"]:
+
+        esporta_svg_1_1(doc, p)
 
     # Visualizzazione
 

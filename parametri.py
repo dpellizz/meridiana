@@ -207,6 +207,12 @@ PARAMETRI = {
     # Margine su ciascun lato della pagina PDF, in mm.
     "margine_pdf": 15.0,
 
+    # Se True, esporta il quadrante in un SVG a scala 1:1.
+    "esporta_svg_scala_1_1": True,
+
+    # Percorso dell'SVG esportato, relativo o assoluto.
+    "percorso_svg": "/Users/dpellizz/Downloads/meridiana_1_1.svg",
+
     # Se True, crea titolo e informazioni descrittive.
     "crea_etichette_descrittive": True,
 
@@ -375,6 +381,10 @@ CONFIGURAZIONE = {
         "percorso": PARAMETRI["percorso_pdf"],
         "margine": PARAMETRI["margine_pdf"],
     },
+    "svg": {
+        "esporta_scala_1_1": PARAMETRI["esporta_svg_scala_1_1"],
+        "percorso": PARAMETRI["percorso_svg"],
+    },
     "etichette": {
         "descrittive": PARAMETRI["crea_etichette_descrittive"],
         "linee_orarie": PARAMETRI["crea_etichette_ore"],
@@ -491,6 +501,7 @@ def _appiattisci_configurazione(configurazione):
     tempo = configurazione["tempo"]
     output = configurazione["output"]
     pdf = configurazione["pdf"]
+    svg = configurazione["svg"]
     etichette = configurazione["etichette"]
     stile = configurazione["stile"]
     diagnostica = configurazione["diagnostica"]
@@ -556,6 +567,8 @@ def _appiattisci_configurazione(configurazione):
         "esporta_pdf_scala_1_1": pdf["esporta_scala_1_1"],
         "percorso_pdf": pdf["percorso"],
         "margine_pdf": pdf["margine"],
+        "esporta_svg_scala_1_1": svg["esporta_scala_1_1"],
+        "percorso_svg": svg["percorso"],
         "crea_etichette_descrittive": etichette["descrittive"],
         "crea_etichette_ore": etichette["linee_orarie"],
         "crea_etichette_curve": etichette["curve_calendariali"],
@@ -899,6 +912,15 @@ def get_parametri(**modifiche):
         raise ValueError("Parametro percorso_pdf non valido")
 
     _verifica_numero(p["margine_pdf"], "Margine PDF", 0.0)
+
+    if not isinstance(p["esporta_svg_scala_1_1"], bool):
+        raise ValueError("Parametro esporta_svg_scala_1_1 non valido")
+
+    if (
+        not isinstance(p["percorso_svg"], str)
+        or not p["percorso_svg"].strip()
+    ):
+        raise ValueError("Parametro percorso_svg non valido")
 
     if not isinstance(p["crea_etichette_ore"], bool):
         raise ValueError("Parametro crea_etichette_ore non valido")
