@@ -8,7 +8,12 @@ import math
 from copy import deepcopy
 from pprint import pprint
 
-from profili_local import PROFILI
+try:
+    from profili_local import PROFILI
+except ModuleNotFoundError as error:
+    if error.name != "profili_local":
+        raise
+    from profili import PROFILI
 
 
 PARAMETRI = {
