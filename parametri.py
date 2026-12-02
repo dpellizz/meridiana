@@ -9,11 +9,11 @@ from copy import deepcopy
 from pprint import pprint
 
 try:
-    from profili_local import PROFILI
+    from profili_local import PROFILI, PROFILO_ATTIVO
 except ModuleNotFoundError as error:
     if error.name != "profili_local":
         raise
-    from profili import PROFILI
+    from profili import PROFILI, PROFILO_ATTIVO
 
 
 PARAMETRI = {
