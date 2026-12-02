@@ -8,7 +8,7 @@ import math
 from copy import deepcopy
 from pprint import pprint
 
-from profili import PROFILI
+from profili_local import PROFILI
 
 
 PARAMETRI = {

@@ -118,6 +118,9 @@ ipython_config.py
 .pdm-python
 .pdm-build/
 
+# Profili locali con configurazione personale
+profili_local.py
+
 # pixi
 #   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
 # pixi.lock
