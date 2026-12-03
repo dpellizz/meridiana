@@ -174,6 +174,12 @@ def main():
                     radius = item.radius * scale
                     painter.drawEllipse(center, radius, radius)
                 elif isinstance(item, Rectangle):
+                    if item.fill:
+                        painter.setBrush(QtGui.QBrush(
+                            QtGui.QColor.fromRgbF(*item.fill)
+                        ))
+                    else:
+                        painter.setBrush(QtCore.Qt.NoBrush)
                     top_left = point(item.x, item.y + item.height)
                     painter.drawRect(QtCore.QRectF(
                         top_left.x(), top_left.y(),
