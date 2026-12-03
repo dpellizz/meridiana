@@ -25,7 +25,6 @@ PARAMETRI_ANTEPRIMA = {
     },
     "gnomone": {
         "altezza_gnomone": None,
-        "raggio": None,
         "raggio_punti_riferimento": None,
         "angolo_limite_nodus_rettangolare": None,
         "posizione_punta": {
@@ -335,7 +334,30 @@ def main():
                 field = self._make_table_field(path, value)
                 self.fields[path] = field
                 return field
-            if isinstance(value, bool):
+            elif path == ("lemniscate", "passo_minuti"):
+                field = QtWidgets.QComboBox()
+                for minutes in (60, 30, 15):
+                    field.addItem("%d minuti" % minutes, minutes)
+                field.setCurrentIndex(field.findData(value))
+                field.currentIndexChanged.connect(self.schedule_refresh)
+            elif path == ("lemniscate", "periodo"):
+                field = QtWidgets.QComboBox()
+                periods = (
+                    ("Anno intero", "anno_intero"),
+                    (
+                        "Dal solstizio invernale a quello estivo",
+                        "solstizio_invernale_estivo",
+                    ),
+                    (
+                        "Dal solstizio estivo a quello invernale",
+                        "solstizio_estivo_invernale",
+                    ),
+                )
+                for label, period in periods:
+                    field.addItem(label, period)
+                field.setCurrentIndex(field.findData(value))
+                field.currentIndexChanged.connect(self.schedule_refresh)
+            elif isinstance(value, bool):
                 field = QtWidgets.QCheckBox()
                 field.setChecked(value)
                 field.stateChanged.connect(self.schedule_refresh)
@@ -352,14 +374,52 @@ def main():
                 )
                 self._update_color_button(field)
             elif isinstance(value, (int, float)) and not isinstance(value, bool):
-                if isinstance(value, int):
+                integer_quadrant_fields = {
+                    "inclinazione_nord",
+                    "inclinazione_est",
+                    "larghezza",
+                    "altezza",
+                }
+                percentage_field = path in (
+                    ("gnomone", "posizione_punta", "posizione_x"),
+                    ("gnomone", "posizione_punta", "posizione_y"),
+                )
+                if percentage_field:
+                    field = QtWidgets.QSpinBox()
+                    field.setRange(0, 100)
+                    field.setSuffix(" %")
+                    field.setValue(round(value * 100))
+                    field.setProperty("percentage_value", True)
+                elif (
+                    isinstance(value, int)
+                    or (
+                        path[0] == "quadrante"
+                        and path[-1] in integer_quadrant_fields
+                    )
+                    or path in (
+                        ("lemniscate", "ora"),
+                        ("tempo", "meridiano_centrale_fuso"),
+                    )
+                ):
                     field = QtWidgets.QSpinBox()
                     field.setRange(-1000000, 1000000)
+                    if path == ("lemniscate", "ora"):
+                        field.setRange(0, 24)
                 else:
                     field = QtWidgets.QDoubleSpinBox()
                     field.setRange(-1000000.0, 1000000.0)
-                    field.setDecimals(6)
-                field.setValue(value)
+                    decimals = (
+                        2
+                        if (
+                            path[0] == "gnomone"
+                            or path[0] == "stile"
+                            or path == ("punti_data", "diametro")
+                        )
+                        else 6
+                    )
+                    field.setDecimals(decimals)
+                if not percentage_field:
+                    field.setValue(value)
                 field.valueChanged.connect(self.schedule_refresh)
             elif isinstance(value, str):
                 field = QtWidgets.QLineEdit(value)
@@ -488,7 +548,11 @@ def main():
                 return field.isChecked()
             if isinstance(field, QtWidgets.QPushButton):
                 return list(field.property("color_value"))
+            if isinstance(field, QtWidgets.QComboBox):
+                return field.currentData()
             if isinstance(field, (QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox)):
+                if field.property("percentage_value"):
+                    return field.value() / 100.0
                 return field.value()
             text = field.text()
             if isinstance(field, QtWidgets.QLineEdit):
